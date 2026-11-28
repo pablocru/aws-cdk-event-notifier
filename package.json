@@ -1,0 +1,34 @@
+{
+  "name": "aws-cdk-event-notifier",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.22.1",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.21.0",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "commit:lint": "commit-sentinel",
+    "quality:check:biome": "biome ci",
+    "quality:check:rumdl": "rumdl check",
+    "quality:check:lefthook": "lefthook validate",
+    "quality:check": "pnpm run \"/^quality:check:/\"",
+    "quality:fix:biome": "biome check --write",
+    "quality:fix:rumdl": "rumdl fmt",
+    "quality:fix": "pnpm run \"/^quality:fix:/\""
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@silverwalls-labs/commit-sentinel": "0.3.0",
+    "lefthook": "2.2.2",
+    "rumdl": "0.3.5"
+  }
+}
