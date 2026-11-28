@@ -1,0 +1,37 @@
+glob_matcher: doublestar
+
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,json,jsonc,yml,yaml}"
+      run: mise exec -- pnpm quality:fix:biome {staged_files}
+      stage_fixed: true
+    rumdl:
+      glob: "**/*.md"
+      run: mise exec -- pnpm quality:fix:rumdl {staged_files}
+      stage_fixed: true
+    lefthook:
+      glob: "lefthook.yml"
+      run: mise exec -- pnpm quality:check:lefthook
+    mise:
+      glob: "{mise,.mise}.toml"
+      run: mise fmt
+      stage_fixed: true
+
+commit-msg:
+  commands:
+    commit-sentinel:
+      run: mise exec -- pnpm commit:lint --file {1}
+
+pre-push:
+  parallel: true
+  commands:
+    biome:
+      run: mise exec -- pnpm quality:check:biome
+    rumdl:
+      run: mise exec -- pnpm quality:check:rumdl
+    lefthook:
+      run: mise exec -- pnpm quality:check:lefthook
+    mise:
+      run: mise fmt --check
