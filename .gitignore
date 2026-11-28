@@ -19,6 +19,7 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+mise.local.toml
 
 # --- OS ---
 .DS_Store

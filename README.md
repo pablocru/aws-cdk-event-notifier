@@ -10,6 +10,15 @@ CDK, with the goal of demonstrating best practices (restricted IAM, templates as
 assets, unit and infrastructure tests) and serving as a starting point for
 larger projects that need this kind of notifications.
 
+## Prerequisites
+
+1. [mise](https://mise.jdx.dev/getting-started.html), which pins Node.js, pnpm
+   and the AWS CLI. Run `mise install` once.
+1. An AWS SSO profile named in `mise.local.toml` (copy
+   `mise.local.example.toml`). mise exports it to every AWS task. If the profile
+   does not exist yet, run `aws configure sso`; when the session expires,
+   `mise run aws:login` refreshes the token.
+
 ## Contribute
 
 If you notice any mistakes or have suggestions, I’m all ears! I appreciate any

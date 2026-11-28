@@ -1,3 +1,20 @@
 [settings]
+pin = true
 # Read versions from devEngines.runtime and devEngines.packageManager
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
+
+[tools]
+aws-cli = "2.42.4"
+
+[task_templates.aws]
+env = { AWS_PROFILE = { required = true } }
+
+[tasks."aws:login"]
+extends = "aws"
+description = "Log in to AWS SSO"
+run = "aws sso login"
+
+[tasks."aws:whoami"]
+extends = "aws"
+description = "Show the current AWS identity"
+run = "aws sts get-caller-identity"
