@@ -18,6 +18,7 @@ becomes its body: write it as prose, not as a list of commits.
 
 <!-- Commands run and any manual/visual verification, e.g. `mise run lint`. -->
 
-## Risk to nodes
+## Risk to infrastructure
 
-<!-- None: no node contact. Otherwise: blast radius and rollback. -->
+<!-- None: no AWS resources touched. Otherwise: resources created, replaced
+or deleted, IAM scope, data loss, cost and rollback. -->
