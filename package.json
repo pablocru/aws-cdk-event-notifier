@@ -23,6 +23,7 @@
     "quality:check:biome": "biome ci",
     "quality:check:rumdl": "rumdl check",
     "quality:check:lefthook": "lefthook validate",
+    "quality:check:test": "vitest run",
     "quality:check": "pnpm run \"/^quality:check:/\"",
     "quality:fix:biome": "biome check --write",
     "quality:fix:rumdl": "rumdl fmt",
