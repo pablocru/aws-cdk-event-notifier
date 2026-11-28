@@ -5,6 +5,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# --- CDK ---
+cdk.out/
+.cdk.staging/
+
 # --- Caches ---
 .rumdl_cache/
 coverage/

@@ -18,6 +18,7 @@
   "scripts": {
     "build": "tsc",
     "commit:lint": "commit-sentinel",
+    "synth": "cdk synth",
     "test": "vitest",
     "quality:check:biome": "biome ci",
     "quality:check:rumdl": "rumdl check",
