@@ -9,3 +9,20 @@ This project started as an exercise to practice Infrastructure as Code with AWS
 CDK, with the goal of demonstrating best practices (restricted IAM, templates as
 assets, unit and infrastructure tests) and serving as a starting point for
 larger projects that need this kind of notifications.
+
+## Contribute
+
+If you notice any mistakes or have suggestions, I’m all ears! I appreciate any
+feedback, so don't hesitate to
+[open an Issue on GitHub](https://github.com/pablocru/aws-cdk-event-notifier/issues)
+or submit a `Pull Request`.
+
+### Contribution guidelines
+
+1. `Fork` the repository and make your changes in a `new branch`.
+1. Document your additions.
+1. Use [Conventional Commits](https://www.conventionalcommits.org).
+1. Submit a `Pull Request` following
+   [the pull request template](.github/pull_request_template.md).
+
+Thank you for helping improve this project!

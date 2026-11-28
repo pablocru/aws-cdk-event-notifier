@@ -1,0 +1,35 @@
+name: Quality Gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: Quality Gate # must match the required status check in the branch ruleset
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup pnpm with runtime
+        uses: pnpm/setup@v3.2.0
+        with:
+          cache: true
+
+      - name: Commit messages (PR)
+        if: github.event_name == 'pull_request'
+        run: pnpm commit:lint --message "${{ github.event.pull_request.title }}"
+
+      - name: Biome
+        run: pnpm quality:check:biome
+
+      - name: rumdl
+        run: pnpm quality:check:rumdl

@@ -1,0 +1,8 @@
+engineStrict: true
+saveExact: true
+minimumReleaseAge: 1440
+allowBuilds:
+  lefthook: true
+sideEffectsCache:
+  exclude:
+    - lefthook
