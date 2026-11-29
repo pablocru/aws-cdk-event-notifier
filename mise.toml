@@ -9,6 +9,9 @@ aws-cli = "2.42.4"
 [task_templates.aws]
 env = { AWS_PROFILE = { required = true } }
 
+[task_templates."aws:bucket"]
+env = { AWS_PROFILE = { required = true }, BUCKET_NAME = { required = true } }
+
 # --- Session ---
 [tasks."aws:login"]
 extends = "aws"
@@ -50,7 +53,16 @@ echo "BUCKET_NAME=$name"
 '''
 
 [tasks."aws:bucket:ls"]
-extends = "aws"
+extends = "aws:bucket"
 description = "List the objects in the bucket"
-env = { BUCKET_NAME = { required = true } }
 run = "aws s3 ls \"s3://{{ env.BUCKET_NAME }}\""
+
+[tasks."aws:bucket:put"]
+extends = "aws:bucket"
+description = "Upload a test object to the bucket"
+run = 'echo "hello from mise" | aws s3 cp - "s3://{{ env.BUCKET_NAME }}/hello.txt"'
+
+[tasks."aws:bucket:rm"]
+extends = "aws:bucket"
+description = "Delete the test object from the bucket"
+run = "aws s3 rm \"s3://{{ env.BUCKET_NAME }}/hello.txt\""
