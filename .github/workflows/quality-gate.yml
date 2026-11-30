@@ -44,4 +44,4 @@ jobs:
         run: pnpm quality:check:test
 
       - name: Synth
-        run: pnpm synth
+        run: pnpm synth -q
