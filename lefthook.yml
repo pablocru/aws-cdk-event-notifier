@@ -18,6 +18,9 @@ pre-commit:
       glob: "{mise,.mise}.toml"
       run: mise fmt
       stage_fixed: true
+    test:
+      glob: "{src,test}/**/*.ts"
+      run: mise exec -- pnpm quality:check:test
 
 commit-msg:
   commands:
@@ -35,3 +38,7 @@ pre-push:
       run: mise exec -- pnpm quality:check:lefthook
     mise:
       run: mise fmt --check
+    types:
+      run: mise exec -- pnpm quality:check:types
+    test:
+      run: mise exec -- pnpm quality:check:test

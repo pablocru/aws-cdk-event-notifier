@@ -16,13 +16,13 @@
     }
   },
   "scripts": {
-    "build": "tsc",
     "commit:lint": "commit-sentinel",
     "synth": "cdk synth",
     "test": "vitest",
     "quality:check:biome": "biome ci",
     "quality:check:rumdl": "rumdl check",
     "quality:check:lefthook": "lefthook validate",
+    "quality:check:types": "tsc",
     "quality:check:test": "vitest run",
     "quality:check": "pnpm run \"/^quality:check:/\"",
     "quality:fix:biome": "biome check --write",
