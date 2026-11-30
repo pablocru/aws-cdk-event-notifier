@@ -36,6 +36,11 @@ extends = "aws"
 description = "Bootstrap the CDK toolkit in the account and region"
 run = "pnpm exec cdk bootstrap"
 
+[tasks."cdk:diff"]
+extends = "aws"
+description = "Compare the stack with the deployed one"
+run = "pnpm exec cdk diff"
+
 [tasks."cdk:deploy"]
 extends = "aws"
 description = "Deploy the event notifier stack"
