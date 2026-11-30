@@ -6,6 +6,9 @@ idiomatic_version_file_enable_tools = ['node', 'pnpm']
 [tools]
 aws-cli = "2.42.4"
 
+[hooks]
+postinstall = "pnpm install --frozen-lockfile"
+
 [task_templates.aws]
 env = { AWS_PROFILE = { required = true } }
 
