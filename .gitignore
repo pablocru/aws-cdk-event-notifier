@@ -5,6 +5,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 
+# --- CDK ---
+cdk.out/
+.cdk.staging/
+
 # --- Caches ---
 .rumdl_cache/
 coverage/
@@ -19,6 +23,7 @@ pnpm-debug.log*
 .env
 .env.*
 !.env.example
+mise.local.toml
 
 # --- OS ---
 .DS_Store

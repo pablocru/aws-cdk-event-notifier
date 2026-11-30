@@ -33,3 +33,15 @@ jobs:
 
       - name: rumdl
         run: pnpm quality:check:rumdl
+
+      - name: Lefthook
+        run: pnpm quality:check:lefthook
+
+      - name: Type check
+        run: pnpm quality:check:types
+
+      - name: Unit tests
+        run: pnpm quality:check:test
+
+      - name: Synth
+        run: pnpm synth -q

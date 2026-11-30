@@ -1,3 +1,81 @@
 [settings]
+pin = true
 # Read versions from devEngines.runtime and devEngines.packageManager
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
+
+[tools]
+aws-cli = "2.42.4"
+
+[hooks]
+postinstall = "pnpm install --frozen-lockfile"
+
+
+# --- Task templates ---
+[task_templates.aws]
+env = { AWS_PROFILE = { required = true } }
+
+[task_templates."aws:bucket"]
+env = { AWS_PROFILE = { required = true }, BUCKET_NAME = { required = true } }
+
+
+# --- Session ---
+[tasks."aws:login"]
+extends = "aws"
+description = "Log in to AWS SSO"
+run = "aws sso login"
+
+[tasks."aws:whoami"]
+extends = "aws"
+description = "Show the current AWS identity"
+run = "aws sts get-caller-identity"
+
+
+# --- Stack ---
+[tasks."cdk:bootstrap"]
+extends = "aws"
+description = "Bootstrap the CDK toolkit in the account and region"
+run = "pnpm exec cdk bootstrap"
+
+[tasks."cdk:deploy"]
+extends = "aws"
+description = "Deploy the event notifier stack"
+run = "pnpm exec cdk deploy"
+
+[tasks."cdk:destroy"]
+extends = "aws"
+description = "Destroy the event notifier stack"
+run = "pnpm exec cdk destroy"
+
+
+# --- Bucket ---
+[tasks."aws:bucket:resolve"]
+extends = "aws"
+description = "Store the deployed bucket name in mise.local.toml"
+run = '''
+set -e
+name="$(
+  aws cloudformation list-stack-resources \
+    --stack-name EventNotifierStack \
+    --query "StackResourceSummaries[?ResourceType=='AWS::S3::Bucket']\
+.PhysicalResourceId" \
+    --output text
+)"
+test -n "$name"
+"{{ mise_bin }}" set --file "{{ config_root }}/mise.local.toml" BUCKET_NAME="$name"
+echo "BUCKET_NAME=$name"
+'''
+
+[tasks."aws:bucket:ls"]
+extends = "aws:bucket"
+description = "List the objects in the bucket"
+run = "aws s3 ls \"s3://{{ env.BUCKET_NAME }}\""
+
+[tasks."aws:bucket:put"]
+extends = "aws:bucket"
+description = "Upload a test object to the bucket"
+run = 'echo "hello from mise" | aws s3 cp - "s3://{{ env.BUCKET_NAME }}/hello.txt"'
+
+[tasks."aws:bucket:rm"]
+extends = "aws:bucket"
+description = "Delete the test object from the bucket"
+run = "aws s3 rm \"s3://{{ env.BUCKET_NAME }}/hello.txt\""
