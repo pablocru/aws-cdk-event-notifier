@@ -9,11 +9,14 @@ aws-cli = "2.42.4"
 [hooks]
 postinstall = "pnpm install --frozen-lockfile"
 
+
+# --- Task templates ---
 [task_templates.aws]
 env = { AWS_PROFILE = { required = true } }
 
 [task_templates."aws:bucket"]
 env = { AWS_PROFILE = { required = true }, BUCKET_NAME = { required = true } }
+
 
 # --- Session ---
 [tasks."aws:login"]
@@ -26,6 +29,7 @@ extends = "aws"
 description = "Show the current AWS identity"
 run = "aws sts get-caller-identity"
 
+
 # --- Stack ---
 [tasks."cdk:bootstrap"]
 extends = "aws"
@@ -36,6 +40,12 @@ run = "pnpm exec cdk bootstrap"
 extends = "aws"
 description = "Deploy the event notifier stack"
 run = "pnpm exec cdk deploy"
+
+[tasks."cdk:destroy"]
+extends = "aws"
+description = "Destroy the event notifier stack"
+run = "pnpm exec cdk destroy"
+
 
 # --- Bucket ---
 [tasks."aws:bucket:resolve"]
@@ -69,9 +79,3 @@ run = 'echo "hello from mise" | aws s3 cp - "s3://{{ env.BUCKET_NAME }}/hello.tx
 extends = "aws:bucket"
 description = "Delete the test object from the bucket"
 run = "aws s3 rm \"s3://{{ env.BUCKET_NAME }}/hello.txt\""
-
-# --- Teardown ---
-[tasks."cdk:destroy"]
-extends = "aws"
-description = "Destroy the event notifier stack"
-run = "pnpm exec cdk destroy"
