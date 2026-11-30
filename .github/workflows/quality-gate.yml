@@ -38,7 +38,7 @@ jobs:
         run: pnpm quality:check:lefthook
 
       - name: Type check
-        run: pnpm quality:check:typecheck
+        run: pnpm quality:check:types
 
       - name: Unit tests
         run: pnpm quality:check:test
