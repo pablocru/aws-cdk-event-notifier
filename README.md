@@ -19,6 +19,22 @@ larger projects that need this kind of notifications.
    does not exist yet, run `aws configure sso`; when the session expires,
    `mise run aws:login` refreshes the token.
 
+## Usage
+
+```sh
+mise install
+mise run aws:login
+mise run cdk:deploy
+mise run aws:bucket:resolve
+mise run aws:bucket:ls
+```
+
+`mise install` installs the tools, the Node.js dependencies and the Git hooks.
+`cdk:deploy` creates the stack. `aws:bucket:resolve` reads the bucket name from
+CloudFormation and stores it in `mise.local.toml`, so the bucket tasks can use
+it. `aws:bucket:put`, `aws:bucket:ls` and `aws:bucket:rm` exercise the bucket,
+and `cdk:destroy` removes the stack and the objects in it.
+
 ## Contribute
 
 If you notice any mistakes or have suggestions, I’m all ears! I appreciate any
