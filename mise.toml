@@ -17,6 +17,9 @@ env = { AWS_PROFILE = { required = true } }
 [task_templates."aws:bucket"]
 env = { AWS_PROFILE = { required = true }, BUCKET_NAME = { required = true } }
 
+[task_templates."aws:stack"]
+env = { AWS_PROFILE = { required = true }, NOTIFICATION_SENDER = { required = true }, NOTIFICATION_RECIPIENT = { required = true } }
+
 
 # --- Session ---
 [tasks."aws:login"]
@@ -37,19 +40,19 @@ description = "Bootstrap the CDK toolkit in the account and region"
 run = "pnpm exec cdk bootstrap"
 
 [tasks."cdk:diff"]
-extends = "aws"
+extends = "aws:stack"
 description = "Compare the stack with the deployed one"
-run = "pnpm exec cdk diff"
+run = 'pnpm exec cdk diff -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
 
 [tasks."cdk:deploy"]
-extends = "aws"
+extends = "aws:stack"
 description = "Deploy the event notifier stack"
-run = "pnpm exec cdk deploy"
+run = 'pnpm exec cdk deploy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
 
 [tasks."cdk:destroy"]
-extends = "aws"
+extends = "aws:stack"
 description = "Destroy the event notifier stack"
-run = "pnpm exec cdk destroy"
+run = 'pnpm exec cdk destroy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
 
 
 # --- Bucket ---
