@@ -1,9 +1,12 @@
 # AGENTS.md
 
 Permanent instructions for coding agents in this repository. Keep this file
-accurate: when you change tooling, scripts, tasks or conventions, update it in
-the same change. State the outcome a rule protects, not the technique that
-achieves it, and never duplicate a fact that has a source of truth elsewhere.
+accurate: when you change tooling, scripts, tasks or conventions, update it and
+audit the repository for stale references in the same change. State the outcome
+a rule protects, not the technique that achieves it.
+
+KISS && KISS-leaning DRY (the double `&` is intentional): choose the simplest
+thing that works and keep each fact in one place.
 
 ## Project
 
@@ -20,6 +23,8 @@ requests are in English, and only the chat with the developer may be in Spanish.
   and CDK tasks.
 - `package.json`: scripts and pinned versions. Source of truth for the local
   checks.
+- `commit-sentinel.config.ts`: the shape of a commit message and a pull request
+  title.
 - `lefthook.yml`: the checks that must pass before a commit or a push. Source of
   truth for what "done" means locally.
 - `.github/workflows/quality-gate.yml`: the CI gate, which runs those scripts
@@ -29,73 +34,80 @@ requests are in English, and only the chat with the developer may be in Spanish.
 
 ## Approval
 
-- **Every action that changes local state beyond the files the task needs, or
-  any remote or AWS state, needs explicit approval for that action.** A general
-  "go ahead" approves only the step just described, never the rest of a plan.
+- **Any command that writes is forbidden without the developer's explicit
+  approval for that exact action: one approval covers one action, and the
+  developer can withdraw it before it runs.** A write is a change to the AWS
+  account, to a GitHub object (including a push or a pull request), or to local
+  state beyond the files the task needs. A general "go ahead" approves only the
+  step just described, never the rest of a plan.
 - Show the exact command before asking and wait for the answer. Do not batch
-  several remote actions behind one approval.
-- Read-only inspection (`git status`, `git log`, `gh pr view`, `gh api` with
-  GET, `pnpm exec cdk diff`) needs no approval.
+  several writes behind one approval.
+- For a command that changes the AWS account, state the account, region and
+  stack before asking.
+- Any command that only inspects is allowed, whatever its name (`git status`,
+  `gh pr view`, a `GET`, `mise run cdk:diff`).
 
 ## Commands
 
-- Run the workflow through `mise`. `mise install` installs the tools, the
-  Node.js dependencies and the Git hooks; the tasks in `mise.toml` cover login,
-  bootstrap, deploy, destroy and the bucket.
-- `mise.local.toml` is ignored and holds the profile and the bucket name; start
-  from `mise.local.example.toml`. Never commit or overwrite it.
-- Use the mise tasks for AWS operations instead of calling `aws` or `cdk`
-  directly when a task exists.
-- `pnpm quality:check` runs every local check and `mise fmt --check` checks the
-  mise configuration. A CI step must call a script, never repeat its command.
-- Order `mise.toml` by section, each with its comment header: settings, tools,
-  hooks and task templates first, then the task sections in the order the
-  developer runs them: session, stack and bucket. Within a task section, order
-  the tasks by that same execution order: in the stack section `bootstrap`
-  first, then `deploy` and `destroy`; in the bucket section `resolve` before
-  `ls`, `put` and `rm`. Every task stays in the section it belongs to.
+Two command surfaces, split by what they touch:
+
+- The `package.json` scripts run the Node toolchain. They are invariant: the
+  same script does the same thing locally and in CI, and none of them talks to
+  AWS, `pnpm synth` included.
+- The `mise.toml` tasks run the developer's AWS account: `mise run <task>`
+  injects the SSO profile from `mise.local.toml`; do not call `aws` or `cdk`
+  against the account directly. CI never runs a task: when it needs the account
+  it authenticates with its own identity (OIDC), not the developer's profile.
+- `mise install` is the bootstrap: it installs the tools, the dependencies and
+  the Git hooks.
+- `mise.local.toml` holds the profile and the bucket name; start it from
+  `mise.local.example.toml` and never overwrite it.
+- `pnpm quality:check` runs the local quality scripts; a CI step calls a script,
+  never a copy of its command.
+- Keep each task in `mise.toml` in the section of the resource it acts on, in
+  the order the developer runs it.
 
 ## Git
 
 - **`main` is read-only. Never commit there; warn the developer.**
 - **Never push and never open a pull request unless explicitly asked.**
 - **Never merge, close or delete a pull request, branch, tag, release or
-  repository. The developer performs those actions: prepare the change and hand
-  it over.**
+  repository, even with approval. The developer performs those actions: prepare
+  the change and hand it over.**
 - No force push or rewriting history already pushed; ask before commands that
   discard local work (`git reset --hard`, `git clean`, `git restore` without
   `--staged`, `git checkout -- <path>`, `git branch -D`).
 - If a check fails, fix it in a new commit once the branch is pushed, or amend
   only the commit you just made while it is still local.
-- Every change goes on a new branch from an up-to-date `main`, named with a
-  Conventional Commits type, for example `chore/…`.
-- Conventional Commits in English: `type(scope): imperative summary`, lowercase
-  after the colon, no trailing period, 72 characters max. A body only when the
-  why is not obvious.
+- Every change goes on a new branch from an up-to-date `main`, named after a
+  Conventional Commit type (`feat/…`, `fix/…`, `chore/…`). commit-sentinel does
+  not check branch names.
+- Commit messages are Conventional Commits in English, with an imperative
+  summary and a body only when the why is not obvious; the mechanical shape
+  lives in `commit-sentinel.config.ts` and the `commit-msg` hook enforces it.
 - Atomic commits: one logical change per commit, and every commit passes the
-  checks in [lefthook.yml](lefthook.yml). Use the configured hooks and never
-  bypass them with `--no-verify`.
+  checks in [lefthook.yml](lefthook.yml). Never bypass a hook with
+  `--no-verify`.
 - Stage explicit paths. Never `git add .` or `git add -A`.
 
 ## GitHub
 
-- Prefer `gh`. Read-only commands are allowed.
-- Anything that creates or edits a remote object (`create`, `edit`, `comment`,
-  `merge`, `api` with POST, PUT, PATCH or DELETE) needs approval: show the exact
-  command and wait. Never run `gh auth` or a token command.
+- Prefer `gh`; never run `gh auth` or a token command.
 - Open pull requests following the [template](.github/pull_request_template.md)
   with every section filled in. Never replace it with a free-form summary.
 - Write the body to a file outside the repository and pass it with
-  `--body-file`; write it unwrapped. That file may be linted with rumdl ignoring
-  MD013 and MD041: GitHub reflows the text, and the body starts at `## Why`, not
-  at a top-level heading.
-- The PR title is the commit that lands on `main`: write it as a Conventional
-  Commit and decide it before opening the PR.
-- `main` uses squash merges. The subject is the PR title with the `(#<number>)`
-  reference GitHub appends; the body is the PR's `## Why` section in prose,
-  never a list of commits. Do not pass a subject that drops the reference.
-- Commit messages and PR bodies are prose, unwrapped: the 80-column limit
-  applies only to Markdown files stored in the repository.
+  `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
+  GitHub reflows the text, and the body starts at `## Why`, not at a top-level
+  heading.
+- The PR title is the commit that lands on `main`, so it follows the same
+  message rules; CI runs `commit-sentinel` on it. Decide it before opening the
+  PR.
+- `main` squashes: the subject is the PR title plus the `(#<number>)` reference
+  GitHub appends, and the body is the PR's `## Why` in prose without the
+  heading. If you prepare a `gh pr merge`, keep the reference and make sure the
+  subject passes `commit-sentinel`.
+- A commit message and a PR body are prose, unwrapped: the line-length rule
+  covers only Markdown files stored in the repository.
 
 ## Security
 
@@ -114,18 +126,6 @@ sections for the constructs you use with `sed -n '<start>,<end>p' <file>`,
 following its documented usage and patterns. A module without a README is not an
 error; never read a whole README into context or re-read a section.
 
-## Check your work
-
-- `pnpm quality:check` — formatting, lint, hooks configuration, types and unit
-  tests.
-- `mise fmt --check` — the mise configuration.
-- `pnpm exec cdk synth` — synthesize the template; it writes `cdk.out`.
-- `pnpm exec cdk diff` — compare against the deployed stack.
-- `pnpm exec cdk deploy`, `cdk bootstrap` and `cdk destroy` change a real AWS
-  account. Ask the developer first, stating the account, region and stack.
-- CI runs the same scripts plus a synth behind the required `Quality Gate`
-  check.
-
 ## Working method
 
 - Work only with the files the task needs; do not read the whole repository.
@@ -136,8 +136,6 @@ error; never read a whole README into context or re-read a section.
   not run.
 - When you finish, state what changed, which checks ran and what could not be
   verified.
-- When you add or change a rule, audit the repository for stale or duplicated
-  references and update them in the same change.
 
 ## More resources
 
