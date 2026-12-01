@@ -106,8 +106,10 @@ Two command surfaces, split by what they touch:
   PR.
 - `main` squashes: the subject is the PR title plus the `(#<number>)` reference
   GitHub appends, and the body is the PR's `## Why` in prose without the
-  heading. If you prepare a `gh pr merge`, keep the reference and make sure the
-  subject passes `commit-sentinel`.
+  heading. Keep `## Why` to a few sentences: it is the commit body, so it states
+  the problem and why it matters and nothing else. If you prepare a
+  `gh pr merge`, keep the reference and make sure the subject passes
+  `commit-sentinel`.
 - A commit message and a PR body are prose, unwrapped: the line-length rule
   covers only Markdown files stored in the repository.
 
