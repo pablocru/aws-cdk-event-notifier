@@ -1,0 +1,146 @@
+# AGENTS.md
+
+Permanent instructions for coding agents in this repository. Keep this file
+accurate: when you change tooling, scripts, tasks or conventions, update it and
+audit the repository for stale references in the same change. State the outcome
+a rule protects, not the technique that achieves it.
+
+KISS && KISS-leaning DRY (the double `&` is intentional): choose the simplest
+thing that works and keep each fact in one place.
+
+## Project
+
+`aws-cdk-event-notifier`: an AWS CDK app in TypeScript. The entry point is
+`src/bin/event-notifier.ts` and the stack is `EventNotifierStack` in
+`src/lib/event-notifier-stack.ts`; `cdk.json` tells the CDK Toolkit how to run
+the app. The repository is public: code, comments, docs, commits and pull
+requests are in English, and only the chat with the developer may be in Spanish.
+
+## Where each rule lives
+
+- `AGENTS.md`: invariants, policy and boundaries.
+- `mise.toml`: toolchain versions and every command. Source of truth for the AWS
+  and CDK tasks.
+- `package.json`: scripts and pinned versions. Source of truth for the local
+  checks.
+- `commit-sentinel.config.ts`: the shape of a commit message and a pull request
+  title.
+- `lefthook.yml`: the checks that must pass before a commit or a push. Source of
+  truth for what "done" means locally.
+- `.github/workflows/quality-gate.yml`: the CI gate, which runs those scripts
+  plus a synth.
+- `.github/pull_request_template.md`: the required pull request sections.
+- Code and tests: how the stack is built and the proof that it holds.
+
+## Approval
+
+- **Any command that writes is forbidden without the developer's explicit
+  approval for that exact action: one approval covers one action, and the
+  developer can withdraw it before it runs.** A write is a change to the AWS
+  account, to a GitHub object (including a push or a pull request), or to local
+  state beyond the files the task needs. A general "go ahead" approves only the
+  step just described, never the rest of a plan.
+- Show the exact command before asking and wait for the answer. Do not batch
+  several writes behind one approval.
+- For a command that changes the AWS account, state the account, region and
+  stack before asking.
+- Any command that only inspects is allowed, whatever its name (`git status`,
+  `gh pr view`, a `GET`, `mise run cdk:diff`).
+
+## Commands
+
+Two command surfaces, split by what they touch:
+
+- The `package.json` scripts run the Node toolchain. They are invariant: the
+  same script does the same thing locally and in CI, and none of them talks to
+  AWS, `pnpm synth` included.
+- The `mise.toml` tasks run the developer's AWS account: `mise run <task>`
+  injects the SSO profile from `mise.local.toml`; do not call `aws` or `cdk`
+  against the account directly. CI never runs a task: when it needs the account
+  it authenticates with its own identity (OIDC), not the developer's profile.
+- `mise install` is the bootstrap: it installs the tools, the dependencies and
+  the Git hooks.
+- `mise.local.toml` holds the profile and the bucket name; start it from
+  `mise.local.example.toml` and never overwrite it.
+- `pnpm quality:check` runs the local quality scripts; a CI step calls a script,
+  never a copy of its command.
+- Keep each task in `mise.toml` in the section of the resource it acts on, in
+  the order the developer runs it.
+
+## Git
+
+- **`main` is read-only. Never commit there; warn the developer.**
+- **Never push and never open a pull request unless explicitly asked.**
+- **Never merge, close or delete a pull request, branch, tag, release or
+  repository, even with approval. The developer performs those actions: prepare
+  the change and hand it over.**
+- No force push or rewriting history already pushed; ask before commands that
+  discard local work (`git reset --hard`, `git clean`, `git restore` without
+  `--staged`, `git checkout -- <path>`, `git branch -D`).
+- If a check fails, fix it in a new commit once the branch is pushed, or amend
+  only the commit you just made while it is still local.
+- Every change goes on a new branch from an up-to-date `main`, named after a
+  Conventional Commit type (`feat/…`, `fix/…`, `chore/…`). commit-sentinel does
+  not check branch names.
+- Commit messages are Conventional Commits in English, with an imperative
+  summary and a body only when the why is not obvious; the mechanical shape
+  lives in `commit-sentinel.config.ts` and the `commit-msg` hook enforces it.
+- Atomic commits: one logical change per commit, and every commit passes the
+  checks in [lefthook.yml](lefthook.yml). Never bypass a hook with
+  `--no-verify`.
+- Stage explicit paths. Never `git add .` or `git add -A`.
+
+## GitHub
+
+- Prefer `gh`; never run `gh auth` or a token command.
+- Open pull requests following the [template](.github/pull_request_template.md)
+  with every section filled in. Never replace it with a free-form summary.
+- In the body, describe the change, not its author: no first person and no
+  reference to the developer or an agent.
+- Write the body to a file outside the repository and pass it with
+  `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
+  GitHub reflows the text, and the body starts at `## Why`, not at a top-level
+  heading.
+- The PR title is the commit that lands on `main`, so it follows the same
+  message rules; CI runs `commit-sentinel` on it. Decide it before opening the
+  PR.
+- `main` squashes: the subject is the PR title plus the `(#<number>)` reference
+  GitHub appends, and the body is the PR's `## Why` in prose without the
+  heading. Keep `## Why` to a few sentences: it is the commit body, so it states
+  the problem and why it matters and nothing else. If you prepare a
+  `gh pr merge`, keep the reference and make sure the subject passes
+  `commit-sentinel`.
+- A commit message and a PR body are prose, unwrapped: the line-length rule
+  covers only Markdown files stored in the repository.
+
+## Security
+
+- The repository and CI logs are public: never commit, print or log secrets,
+  credentials or identifying data such as account ids, emails or public IPs.
+- `mise.local.toml` and `cdk.out` are local artifacts; keep them out of Git.
+
+## Read the construct library docs before writing code
+
+Each AWS service's README ships inside `node_modules/aws-cdk-lib`. After
+`pnpm install`, find them once with
+`find node_modules/aws-cdk-lib -name README.md`. Before writing the constructs
+for a service, list the headings of its module README
+(`grep -n '^#' node_modules/aws-cdk-lib/<module>/README.md`) and read only the
+sections for the constructs you use with `sed -n '<start>,<end>p' <file>`,
+following its documented usage and patterns. A module without a README is not an
+error; never read a whole README into context or re-read a section.
+
+## Working method
+
+- Work only with the files the task needs; do not read the whole repository.
+- If the task conflicts with this file, the tooling or the repository, or is
+  ambiguous, stop and ask instead of improvising.
+- If a check cannot run, stop and report it; never skip it or make it
+  conditional to turn the gate green. Never report a check as passed if it was
+  not run.
+- When you finish, state what changed, which checks ran and what could not be
+  verified.
+
+## More resources
+
+- [AWS CDK Reference](https://docs.aws.amazon.com/cdk/api/)
