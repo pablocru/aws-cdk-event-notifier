@@ -95,6 +95,8 @@ Two command surfaces, split by what they touch:
 - Prefer `gh`; never run `gh auth` or a token command.
 - Open pull requests following the [template](.github/pull_request_template.md)
   with every section filled in. Never replace it with a free-form summary.
+- In the body, describe the change, not its author: no first person and no
+  reference to the developer or an agent.
 - Write the body to a file outside the repository and pass it with
   `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
   GitHub reflows the text, and the body starts at `## Why`, not at a top-level
