@@ -18,6 +18,8 @@ larger projects that need this kind of notifications.
    `mise.local.example.toml`). mise exports it to every AWS task. If the profile
    does not exist yet, run `aws configure sso`; when the session expires,
    `mise run aws:login` refreshes the token.
+1. Two email addresses in `mise.local.toml`, `NOTIFICATION_SENDER` and
+   `NOTIFICATION_RECIPIENT`, as the CDK tasks pass them to the stack.
 
 ## Usage
 
@@ -26,14 +28,36 @@ mise install
 mise run aws:login
 mise run cdk:deploy
 mise run aws:bucket:resolve
-mise run aws:bucket:ls
+mise run aws:bucket:put
+mise run aws:bucket:rm
 ```
 
 `mise install` installs the tools, the Node.js dependencies and the Git hooks.
-`cdk:deploy` creates the stack. `aws:bucket:resolve` reads the bucket name from
-CloudFormation and stores it in `mise.local.toml`, so the bucket tasks can use
-it. `aws:bucket:put`, `aws:bucket:ls` and `aws:bucket:rm` exercise the bucket,
-and `cdk:destroy` removes the stack and the objects in it.
+`cdk:deploy` creates the stack, which asks SES to verify both addresses: open
+the two verification emails before testing. `aws:bucket:resolve` reads the
+bucket name from CloudFormation and stores it in `mise.local.toml`, so the
+bucket tasks can use it. `aws:bucket:put` uploads an object and `aws:bucket:rm`
+deletes it; each one triggers a notification email. `aws:bucket:ls` lists the
+objects, and `cdk:destroy` removes the stack and the objects in it.
+
+## Notifications
+
+The stack subscribes one Lambda function to the `s3:ObjectCreated:*` and
+`s3:ObjectRemoved:*` events of the bucket. For each record in the event, the
+function sends a plain-text email with Amazon SES from `notificationSender` to
+`notificationRecipient`.
+
+The function role may only call `ses:SendEmail` on the sender and recipient
+identities, with `ses:FromAddress` equal to the sender and `ses:Recipients`
+limited to the recipient. The addresses come from the `notificationSender` and
+`notificationRecipient` CDK context values, which the CDK tasks fill from the
+`NOTIFICATION_SENDER` and `NOTIFICATION_RECIPIENT` environment variables;
+`cdk.json` defaults both to `notifications@example.com` so a synth needs no
+configuration.
+
+A new AWS account starts in the SES sandbox, which only delivers to verified
+addresses, hence the two identities and the verification step above. Leave the
+sandbox to send to arbitrary recipients.
 
 ## Contribute
 

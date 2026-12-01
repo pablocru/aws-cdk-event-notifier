@@ -63,8 +63,8 @@ Two command surfaces, split by what they touch:
   it authenticates with its own identity (OIDC), not the developer's profile.
 - `mise install` is the bootstrap: it installs the tools, the dependencies and
   the Git hooks.
-- `mise.local.toml` holds the profile and the bucket name; start it from
-  `mise.local.example.toml` and never overwrite it.
+- `mise.local.toml` holds the profile, the bucket name and the notification
+  addresses; start it from `mise.local.example.toml` and never overwrite it.
 - `pnpm quality:check` runs the local quality scripts; a CI step calls a script,
   never a copy of its command.
 - Keep each task in `mise.toml` in the section of the resource it acts on, in
