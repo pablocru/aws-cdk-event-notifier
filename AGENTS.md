@@ -12,9 +12,12 @@ thing that works and keep each fact in one place.
 
 `aws-cdk-event-notifier`: an AWS CDK app in TypeScript. The entry point is
 `src/bin/event-notifier.ts` and the stack is `EventNotifierStack` in
-`src/lib/event-notifier-stack.ts`; `cdk.json` tells the CDK Toolkit how to run
-the app. The repository is public: code, comments, docs, commits and pull
-requests are in English, and only the chat with the developer may be in Spanish.
+`src/lib/stacks/event-notifier.stack.ts`; `cdk.json` tells the CDK Toolkit how
+to run the app. Under `src/lib/`, an L3 construct lives in
+`src/lib/constructs/<name>.construct.ts` and a stack in
+`src/lib/stacks/<name>.stack.ts`. The repository is public: code, comments,
+docs, commits and pull requests are in English, and only the chat with the
+developer may be in Spanish.
 
 ## Where each rule lives
 
