@@ -2,7 +2,6 @@
   "name": "aws-cdk-event-notifier",
   "version": "0.0.1",
   "private": true,
-  "type": "module",
   "devEngines": {
     "runtime": {
       "name": "node",

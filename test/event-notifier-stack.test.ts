@@ -1,7 +1,7 @@
 import * as assertions from "aws-cdk-lib/assertions";
 import * as cdk from "aws-cdk-lib/core";
 import { describe, it } from "vitest";
-import { EventNotifierStack } from "../src/lib/event-notifier-stack.js";
+import { EventNotifierStack } from "../src/lib/event-notifier-stack";
 
 function synthesize() {
   const app = new cdk.App();
