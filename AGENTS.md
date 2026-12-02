@@ -70,6 +70,27 @@ Two command surfaces, split by what they touch:
 - Keep each task in `mise.toml` in the section of the resource it acts on, in
   the order the developer runs it.
 
+## Naming
+
+- Name a value the same way along its whole flow, changing only the case each
+  surface requires: an environment variable is `UPPER_SNAKE_CASE`
+  (`NOTIFICATION_SENDER`), and the same value as a TypeScript property, a
+  parameter or a CDK context key is camelCase (`notificationSender`). A
+  case-insensitive search then reveals every use.
+- A property inside an interface that already says what the value belongs to
+  drops the redundant qualifier: `NotificationConfig.sender`, not
+  `NotificationConfig.notificationSender`. The distinctive word stays, so a
+  case-insensitive search still finds every use.
+- Name a test file after the source file it covers: the construct
+  `bucket-email-notifier.construct.ts` is covered by
+  `bucket-email-notifier.construct.test.ts`, and the stack
+  `event-notifier.stack.ts` by `event-notifier.stack.test.ts`.
+
+## Code
+
+- A comment explains why the code is what it is or cites the source of a rule
+  the reader cannot infer; anything that restates the code is deleted.
+
 ## Git
 
 - **`main` is read-only. Never commit there; warn the developer.**
