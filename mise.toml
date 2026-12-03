@@ -3,6 +3,11 @@ pin = true
 # Read versions from devEngines.runtime and devEngines.packageManager
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 
+[vars]
+# The upload and the delete must name the same object; a mismatch fails the
+# delete with NoSuchKey instead of passing silently.
+test_object_key = "hello.txt"
+
 [tools]
 aws-cli = "2.42.4"
 
@@ -96,19 +101,19 @@ echo "BUCKET_NAME=$name"
 [tasks."aws:bucket:ls"]
 extends = "aws:bucket"
 description = "List the objects in the bucket"
-run = "aws s3 ls \"s3://{{ env.BUCKET_NAME }}\""
+run = "aws s3 ls s3://{{ env.BUCKET_NAME | quote }}"
 
 [tasks."aws:bucket:put"]
 extends = "aws:bucket"
 description = "Upload a test object to the bucket"
 depends = ["aws:ses:verified"]
-run = 'echo "hello from mise" | aws s3 cp - "s3://{{ env.BUCKET_NAME }}/hello.txt"'
+run = 'echo "hello from mise" | aws s3 cp - s3://{{ env.BUCKET_NAME | quote }}/{{ vars.test_object_key | quote }}'
 
 [tasks."aws:bucket:rm"]
 extends = "aws:bucket"
 description = "Delete the test object from the bucket"
 depends = ["aws:ses:verified"]
-run = "aws s3 rm \"s3://{{ env.BUCKET_NAME }}/hello.txt\""
+run = "aws s3 rm s3://{{ env.BUCKET_NAME | quote }}/{{ vars.test_object_key | quote }}"
 
 
 # --- Pipelines ---
