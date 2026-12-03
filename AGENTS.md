@@ -69,6 +69,19 @@ Two command surfaces, split by what they touch:
   never a copy of its command.
 - Keep each task in `mise.toml` in the section of the resource it acts on, in
   the order the developer runs it.
+- Write a task in [mise's task vocabulary](https://mise.jdx.dev/tasks/) before
+  writing shell: run steps with `args`, `usage`, `depends` and templates already
+  cover most of what a task needs, so an inline script keeps only the logic mise
+  cannot express and the task stays short and declarative.
+- Read a task value through Tera, `{{ usage.address }}`,
+  `{{ vars.test_object_key }}` or `{{ env.NOTIFICATION_SENDER }}`, and pipe
+  strings through `quote`: the template marks what mise supplies, and mise does
+  not quote the value for the shell. A `vars` entry is a constant mise renders
+  into the command and does not export; an `env` entry is a value the command
+  needs as an environment variable. A run-step `args` entry is an argument, not
+  shell, so it takes the template without `quote`. The deprecated `arg()` and
+  `flag()` functions, and a `$usage_*` variable, still work but read as bash and
+  hide that boundary.
 
 ## Naming
 
