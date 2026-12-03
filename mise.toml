@@ -55,6 +55,26 @@ description = "Destroy the event notifier stack"
 run = 'pnpm exec cdk destroy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
 
 
+# --- SES ---
+[tasks."aws:ses:verified:address"]
+extends = "aws"
+description = "Assert that SES has verified one address"
+usage = 'arg "<address>"'
+run = 'test "$(aws ses get-identity-verification-attributes --identities {{ usage.address | quote }} --query "VerificationAttributes.*.VerificationStatus" --output text)" = "Success" || { echo "SES has not verified {{ usage.address | quote }}" >&2; exit 1; }'
+
+[tasks."aws:ses:verified"]
+extends = "aws:stack"
+description = "Assert that SES has verified the notification addresses"
+run = [
+  { task = "aws:ses:verified:address", args = [
+    "{{ env.NOTIFICATION_SENDER }}",
+  ] },
+  { task = "aws:ses:verified:address", args = [
+    "{{ env.NOTIFICATION_RECIPIENT }}",
+  ] },
+]
+
+
 # --- Bucket ---
 [tasks."aws:bucket:resolve"]
 extends = "aws"
@@ -81,9 +101,11 @@ run = "aws s3 ls \"s3://{{ env.BUCKET_NAME }}\""
 [tasks."aws:bucket:put"]
 extends = "aws:bucket"
 description = "Upload a test object to the bucket"
+depends = ["aws:ses:verified"]
 run = 'echo "hello from mise" | aws s3 cp - "s3://{{ env.BUCKET_NAME }}/hello.txt"'
 
 [tasks."aws:bucket:rm"]
 extends = "aws:bucket"
 description = "Delete the test object from the bucket"
+depends = ["aws:ses:verified"]
 run = "aws s3 rm \"s3://{{ env.BUCKET_NAME }}/hello.txt\""
