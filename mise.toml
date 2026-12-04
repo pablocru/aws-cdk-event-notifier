@@ -109,3 +109,22 @@ extends = "aws:bucket"
 description = "Delete the test object from the bucket"
 depends = ["aws:ses:verified"]
 run = "aws s3 rm \"s3://{{ env.BUCKET_NAME }}/hello.txt\""
+
+
+# --- Pipelines ---
+[tasks."pipeline:deploy"]
+description = "Deploy the stack and prepare the local configuration"
+run = [
+  { task = "aws:whoami" },
+  { task = "cdk:deploy" },
+  { task = "aws:bucket:resolve" },
+]
+
+[tasks."pipeline:bucket"]
+description = "Exercise the email notifications with a created and a removed object"
+run = [
+  { task = "aws:ses:verified" },
+  { task = "aws:bucket:put" },
+  { task = "aws:bucket:ls" },
+  { task = "aws:bucket:rm" },
+]

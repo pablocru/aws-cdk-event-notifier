@@ -26,19 +26,19 @@ larger projects that need this kind of notifications.
 ```sh
 mise install
 mise run aws:login
-mise run cdk:deploy
-mise run aws:bucket:resolve
-mise run aws:bucket:put
-mise run aws:bucket:rm
+mise run pipeline:deploy
+mise run pipeline:bucket
 ```
 
 `mise install` installs the tools, the Node.js dependencies and the Git hooks.
-`cdk:deploy` creates the stack, which asks SES to verify both addresses: open
-the two verification emails before testing. `aws:bucket:resolve` reads the
-bucket name from CloudFormation and stores it in `mise.local.toml`, so the
-bucket tasks can use it. `aws:bucket:put` uploads an object and `aws:bucket:rm`
-deletes it; each one triggers a notification email. `aws:bucket:ls` lists the
-objects, and `cdk:destroy` removes the stack and the objects in it.
+`pipeline:deploy` checks the session, deploys the stack and stores the bucket
+name from CloudFormation in `mise.local.toml`. The stack asks SES to verify both
+addresses, so open the two verification emails before running the next pipeline.
+`pipeline:bucket` asserts that SES has verified them, then uploads an object and
+deletes it, in that order; each write triggers a notification email.
+`aws:bucket:ls` lists the objects, and `cdk:destroy` removes the stack and the
+objects in it. The pipelines are the supported entry point: running a single
+task, such as `aws:bucket:put`, assumes its preconditions.
 
 ## Notifications
 
