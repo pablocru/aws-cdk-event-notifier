@@ -18,27 +18,23 @@ larger projects that need this kind of notifications.
    `mise.local.example.toml`). mise exports it to every AWS task. If the profile
    does not exist yet, run `aws configure sso`; when the session expires,
    `mise run aws:login` refreshes the token.
-1. Two email addresses in `mise.local.toml`, `NOTIFICATION_SENDER` and
-   `NOTIFICATION_RECIPIENT`, as the CDK tasks pass them to the stack.
+1. `NOTIFICATION_SENDER` and `NOTIFICATION_RECIPIENT` in `mise.local.toml`.
 
 ## Usage
 
 ```sh
-mise install
-mise run aws:login
 mise run pipeline:deploy
 mise run pipeline:bucket
+mise run cdk:destroy
 ```
 
-`mise install` installs the tools, the Node.js dependencies and the Git hooks.
 `pipeline:deploy` checks the session, deploys the stack and stores the bucket
-name from CloudFormation in `mise.local.toml`. The stack asks SES to verify both
-addresses, so open the two verification emails before running the next pipeline.
-`pipeline:bucket` asserts that SES has verified them, then uploads an object and
-deletes it, in that order; each write triggers a notification email.
-`aws:bucket:ls` lists the objects, and `cdk:destroy` removes the stack and the
-objects in it. The pipelines are the supported entry point: running a single
-task, such as `aws:bucket:put`, assumes its preconditions.
+name in `mise.local.toml`. The deploy asks SES to verify both addresses, so open
+the two verification emails before the next pipeline. `pipeline:bucket` asserts
+the verification, then uploads, lists and deletes a test object; each write
+triggers a notification email. `cdk:destroy` removes the stack and its objects.
+The pipelines are the supported entry point: a single task, such as
+`aws:bucket:put`, assumes its preconditions.
 
 ## Notifications
 
@@ -49,15 +45,12 @@ function sends a plain-text email with Amazon SES from `notificationSender` to
 
 The function role may only call `ses:SendEmail` on the sender and recipient
 identities, with `ses:FromAddress` equal to the sender and `ses:Recipients`
-limited to the recipient. The addresses come from the `notificationSender` and
-`notificationRecipient` CDK context values, which the CDK tasks fill from the
-`NOTIFICATION_SENDER` and `NOTIFICATION_RECIPIENT` environment variables;
-`cdk.json` defaults both to `notifications@example.com` so a synth needs no
+limited to the recipient. The addresses come from the CDK context, which the CDK
+tasks fill from `mise.local.toml`; `cdk.json` defaults both, so a synth needs no
 configuration.
 
 A new AWS account starts in the SES sandbox, which only delivers to verified
-addresses, hence the two identities and the verification step above. Leave the
-sandbox to send to arbitrary recipients.
+addresses. Outside it, the policy keeps the same limit.
 
 ## Contribute
 
