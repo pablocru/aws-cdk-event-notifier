@@ -16,7 +16,8 @@ becomes its body: write it as prose, not as a list of commits.
 
 ## How verified
 
-<!-- Commands run and any manual/visual verification, e.g. `mise run lint`. -->
+<!-- Commands run and any manual/visual verification; the checks in
+lefthook.yml must pass. -->
 
 ## Risk to infrastructure
 

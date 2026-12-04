@@ -18,22 +18,39 @@ larger projects that need this kind of notifications.
    `mise.local.example.toml`). mise exports it to every AWS task. If the profile
    does not exist yet, run `aws configure sso`; when the session expires,
    `mise run aws:login` refreshes the token.
+1. `NOTIFICATION_SENDER` and `NOTIFICATION_RECIPIENT` in `mise.local.toml`.
 
 ## Usage
 
 ```sh
-mise install
-mise run aws:login
-mise run cdk:deploy
-mise run aws:bucket:resolve
-mise run aws:bucket:ls
+mise run pipeline:deploy
+mise run pipeline:bucket
+mise run cdk:destroy
 ```
 
-`mise install` installs the tools, the Node.js dependencies and the Git hooks.
-`cdk:deploy` creates the stack. `aws:bucket:resolve` reads the bucket name from
-CloudFormation and stores it in `mise.local.toml`, so the bucket tasks can use
-it. `aws:bucket:put`, `aws:bucket:ls` and `aws:bucket:rm` exercise the bucket,
-and `cdk:destroy` removes the stack and the objects in it.
+`pipeline:deploy` checks the session, deploys the stack and stores the bucket
+name in `mise.local.toml`. The deploy asks SES to verify both addresses, so open
+the two verification emails before the next pipeline. `pipeline:bucket` asserts
+the verification, then uploads, lists and deletes a test object; each write
+triggers a notification email. `cdk:destroy` removes the stack and its objects.
+The pipelines are the supported entry point: a single task, such as
+`aws:bucket:put`, assumes its preconditions.
+
+## Notifications
+
+The stack subscribes one Lambda function to the `s3:ObjectCreated:*` and
+`s3:ObjectRemoved:*` events of the bucket. For each record in the event, the
+function sends a plain-text email with Amazon SES from `notificationSender` to
+`notificationRecipient`.
+
+The function role may only call `ses:SendEmail` on the sender and recipient
+identities, with `ses:FromAddress` equal to the sender and `ses:Recipients`
+limited to the recipient. The addresses come from the CDK context, which the CDK
+tasks fill from `mise.local.toml`; `cdk.json` defaults both, so a synth needs no
+configuration.
+
+A new AWS account starts in the SES sandbox, which only delivers to verified
+addresses. Outside it, the policy keeps the same limit.
 
 ## Contribute
 

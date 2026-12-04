@@ -12,9 +12,12 @@ thing that works and keep each fact in one place.
 
 `aws-cdk-event-notifier`: an AWS CDK app in TypeScript. The entry point is
 `src/bin/event-notifier.ts` and the stack is `EventNotifierStack` in
-`src/lib/event-notifier-stack.ts`; `cdk.json` tells the CDK Toolkit how to run
-the app. The repository is public: code, comments, docs, commits and pull
-requests are in English, and only the chat with the developer may be in Spanish.
+`src/lib/stacks/event-notifier.stack.ts`; `cdk.json` tells the CDK Toolkit how
+to run the app. Under `src/lib/`, an L3 construct lives in
+`src/lib/constructs/<name>.construct.ts` and a stack in
+`src/lib/stacks/<name>.stack.ts`. The repository is public: code, comments,
+docs, commits and pull requests are in English, and only the chat with the
+developer may be in Spanish.
 
 ## Where each rule lives
 
@@ -60,12 +63,46 @@ Two command surfaces, split by what they touch:
   it authenticates with its own identity (OIDC), not the developer's profile.
 - `mise install` is the bootstrap: it installs the tools, the dependencies and
   the Git hooks.
-- `mise.local.toml` holds the profile and the bucket name; start it from
-  `mise.local.example.toml` and never overwrite it.
+- `mise.local.toml` holds the profile, the bucket name and the notification
+  addresses; start it from `mise.local.example.toml` and never overwrite it.
 - `pnpm quality:check` runs the local quality scripts; a CI step calls a script,
   never a copy of its command.
 - Keep each task in `mise.toml` in the section of the resource it acts on, in
   the order the developer runs it.
+- Write a task in [mise's task vocabulary](https://mise.jdx.dev/tasks/) before
+  writing shell: run steps with `args`, `usage`, `depends` and templates already
+  cover most of what a task needs, so an inline script keeps only the logic mise
+  cannot express and the task stays short and declarative.
+- Read a task value through Tera, `{{ usage.address }}`,
+  `{{ vars.test_object_key }}` or `{{ env.NOTIFICATION_SENDER }}`, and pipe
+  strings through `quote`: the template marks what mise supplies, and mise does
+  not quote the value for the shell. A `vars` entry is a constant mise renders
+  into the command and does not export; an `env` entry is a value the command
+  needs as an environment variable. A run-step `args` entry is an argument, not
+  shell, so it takes the template without `quote`. The deprecated `arg()` and
+  `flag()` functions, and a `$usage_*` variable, still work but read as bash and
+  hide that boundary.
+
+## Naming
+
+- Name a value the same way along its whole flow, changing only the case each
+  surface requires: an environment variable is `UPPER_SNAKE_CASE`
+  (`NOTIFICATION_SENDER`), and the same value as a TypeScript property, a
+  parameter or a CDK context key is camelCase (`notificationSender`). A
+  case-insensitive search then reveals every use.
+- A property inside an interface that already says what the value belongs to
+  drops the redundant qualifier: `NotificationConfig.sender`, not
+  `NotificationConfig.notificationSender`. The distinctive word stays, so a
+  case-insensitive search still finds every use.
+- Name a test file after the source file it covers: the construct
+  `bucket-email-notifier.construct.ts` is covered by
+  `bucket-email-notifier.construct.test.ts`, and the stack
+  `event-notifier.stack.ts` by `event-notifier.stack.test.ts`.
+
+## Code
+
+- A comment explains why the code is what it is or cites the source of a rule
+  the reader cannot infer; anything that restates the code is deleted.
 
 ## Git
 

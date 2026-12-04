@@ -3,6 +3,11 @@ pin = true
 # Read versions from devEngines.runtime and devEngines.packageManager
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 
+[vars]
+# The upload and the delete must name the same object; a mismatch fails the
+# delete with NoSuchKey instead of passing silently.
+test_object_key = "hello.txt"
+
 [tools]
 aws-cli = "2.42.4"
 
@@ -16,6 +21,9 @@ env = { AWS_PROFILE = { required = true } }
 
 [task_templates."aws:bucket"]
 env = { AWS_PROFILE = { required = true }, BUCKET_NAME = { required = true } }
+
+[task_templates."aws:stack"]
+env = { AWS_PROFILE = { required = true }, NOTIFICATION_SENDER = { required = true }, NOTIFICATION_RECIPIENT = { required = true } }
 
 
 # --- Session ---
@@ -37,22 +45,45 @@ description = "Bootstrap the CDK toolkit in the account and region"
 run = "pnpm exec cdk bootstrap"
 
 [tasks."cdk:diff"]
-extends = "aws"
+extends = "aws:stack"
 description = "Compare the stack with the deployed one"
-run = "pnpm exec cdk diff"
+run = 'pnpm exec cdk diff -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
 
 [tasks."cdk:deploy"]
-extends = "aws"
+extends = "aws:stack"
 description = "Deploy the event notifier stack"
-run = "pnpm exec cdk deploy"
+run = 'pnpm exec cdk deploy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
 
 [tasks."cdk:destroy"]
-extends = "aws"
+extends = "aws:stack"
 description = "Destroy the event notifier stack"
-run = "pnpm exec cdk destroy"
+run = 'pnpm exec cdk destroy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
+
+
+# --- SES ---
+[tasks."aws:ses:verified:address"]
+extends = "aws"
+description = "Assert that SES has verified one address"
+usage = 'arg "<address>"'
+run = 'test "$(aws ses get-identity-verification-attributes --identities {{ usage.address | quote }} --query "VerificationAttributes.*.VerificationStatus" --output text)" = "Success" || { echo "SES has not verified {{ usage.address | quote }}" >&2; exit 1; }'
+
+[tasks."aws:ses:verified"]
+extends = "aws:stack"
+description = "Assert that SES has verified the notification addresses"
+run = [
+  { task = "aws:ses:verified:address", args = [
+    "{{ env.NOTIFICATION_SENDER }}",
+  ] },
+  { task = "aws:ses:verified:address", args = [
+    "{{ env.NOTIFICATION_RECIPIENT }}",
+  ] },
+]
 
 
 # --- Bucket ---
+# mise cannot hand a command's output to `mise set`, and exec() would run the
+# lookup while rendering the task with no place for the empty check, so the
+# lookup stays in shell.
 [tasks."aws:bucket:resolve"]
 extends = "aws"
 description = "Store the deployed bucket name in mise.local.toml"
@@ -73,14 +104,35 @@ echo "BUCKET_NAME=$name"
 [tasks."aws:bucket:ls"]
 extends = "aws:bucket"
 description = "List the objects in the bucket"
-run = "aws s3 ls \"s3://{{ env.BUCKET_NAME }}\""
+run = "aws s3 ls s3://{{ env.BUCKET_NAME | quote }}"
 
 [tasks."aws:bucket:put"]
 extends = "aws:bucket"
 description = "Upload a test object to the bucket"
-run = 'echo "hello from mise" | aws s3 cp - "s3://{{ env.BUCKET_NAME }}/hello.txt"'
+depends = ["aws:ses:verified"]
+run = 'echo "hello from mise" | aws s3 cp - s3://{{ env.BUCKET_NAME | quote }}/{{ vars.test_object_key | quote }}'
 
 [tasks."aws:bucket:rm"]
 extends = "aws:bucket"
 description = "Delete the test object from the bucket"
-run = "aws s3 rm \"s3://{{ env.BUCKET_NAME }}/hello.txt\""
+depends = ["aws:ses:verified"]
+run = "aws s3 rm s3://{{ env.BUCKET_NAME | quote }}/{{ vars.test_object_key | quote }}"
+
+
+# --- Pipelines ---
+[tasks."pipeline:deploy"]
+description = "Deploy the stack and prepare the local configuration"
+run = [
+  { task = "aws:whoami" },
+  { task = "cdk:deploy" },
+  { task = "aws:bucket:resolve" },
+]
+
+[tasks."pipeline:bucket"]
+description = "Exercise the email notifications with a created and a removed object"
+run = [
+  { task = "aws:ses:verified" },
+  { task = "aws:bucket:put" },
+  { task = "aws:bucket:ls" },
+  { task = "aws:bucket:rm" },
+]
