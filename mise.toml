@@ -81,6 +81,9 @@ run = [
 
 
 # --- Bucket ---
+# mise cannot hand a command's output to `mise set`, and exec() would run the
+# lookup while rendering the task with no place for the empty check, so the
+# lookup stays in shell.
 [tasks."aws:bucket:resolve"]
 extends = "aws"
 description = "Store the deployed bucket name in mise.local.toml"
