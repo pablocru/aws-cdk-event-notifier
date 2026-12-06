@@ -182,6 +182,9 @@ error; never read a whole README into context or re-read a section.
 - If a check cannot run, stop and report it; never skip it or make it
   conditional to turn the gate green. Never report a check as passed if it was
   not run.
+- Show the final files before committing when the change spans several atomic
+  commits, or when one file feeds more than one: a correction then costs an
+  edit, not an amend or a revert.
 - When you finish, state what changed, which checks ran and what could not be
   verified.
 
