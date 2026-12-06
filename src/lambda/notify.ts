@@ -1,15 +1,27 @@
-import { type SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import { type SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
 import type { S3Event, S3EventRecord } from "aws-lambda";
-import { assertEmailAddress } from "../shared/email";
+import { assertEmailAddress, escapeHtml } from "../shared/email";
+import { assertTemplateName } from "../shared/ses";
 
 interface NotificationConfig {
   readonly sender: string;
   readonly recipient: string;
+  readonly templateName: string;
 }
 
-interface NotificationMessage {
-  readonly subject: string;
-  readonly body: string;
+interface TemplateData {
+  readonly event: {
+    readonly name: string;
+    readonly time: string;
+  };
+  readonly bucket: {
+    readonly name: string;
+  };
+  readonly object: {
+    readonly key: string;
+    readonly keyHtml: string;
+    readonly size: string;
+  };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv): NotificationConfig {
@@ -19,10 +31,14 @@ export function loadConfig(env: NodeJS.ProcessEnv): NotificationConfig {
       env.NOTIFICATION_RECIPIENT,
       "NOTIFICATION_RECIPIENT",
     ),
+    templateName: assertTemplateName(
+      env.NOTIFICATION_TEMPLATE_NAME,
+      "NOTIFICATION_TEMPLATE_NAME",
+    ),
   };
 }
 
-function buildMessage(record: S3EventRecord): NotificationMessage {
+function buildTemplateData(record: S3EventRecord): TemplateData {
   const {
     eventName,
     eventTime,
@@ -32,22 +48,23 @@ function buildMessage(record: S3EventRecord): NotificationMessage {
     },
   } = record;
 
-  const keyDecoded = decodeURIComponent(key.replace(/\+/g, " "));
-  const subject = `S3 ${eventName}: ${keyDecoded}`;
+  // S3 URL-encodes the key and sends a plus for a space; control characters
+  // would break the subject line and the template.
+  const objectKey = decodeURIComponent(key.replace(/\+/g, " ")).replace(
+    /\p{Cc}/gu,
+    " ",
+  );
 
-  const lines = [
-    `Bucket: ${name}`,
-    `Object: ${keyDecoded}`,
-    `Event: ${eventName}`,
-    `Time: ${eventTime}`,
-  ];
-
-  // S3 omits the size on removal events, though the types mark it required.
-  if (size !== undefined) {
-    lines.push(`Size: ${size} bytes`);
-  }
-
-  return { subject, body: lines.join("\n") };
+  return {
+    event: { name: eventName, time: eventTime },
+    bucket: { name },
+    object: {
+      key: objectKey,
+      keyHtml: escapeHtml(objectKey),
+      // S3 omits the size on removal events, though the types mark it required.
+      size: Number.isFinite(size) ? `${size} bytes` : "-",
+    },
+  };
 }
 
 export function createHandler(
@@ -56,16 +73,12 @@ export function createHandler(
 ): (event: S3Event) => Promise<void> {
   return async (event: S3Event) => {
     for (const record of event.Records) {
-      const { subject, body } = buildMessage(record);
-
       await sesClient.send(
-        new SendEmailCommand({
+        new SendTemplatedEmailCommand({
           Source: config.sender,
           Destination: { ToAddresses: [config.recipient] },
-          Message: {
-            Subject: { Data: subject, Charset: "UTF-8" },
-            Body: { Text: { Data: body, Charset: "UTF-8" } },
-          },
+          Template: config.templateName,
+          TemplateData: JSON.stringify(buildTemplateData(record)),
         }),
       );
     }

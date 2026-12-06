@@ -5,8 +5,11 @@ accurate: when you change tooling, scripts, tasks or conventions, update it and
 audit the repository for stale references in the same change. State the outcome
 a rule protects, not the technique that achieves it.
 
-KISS && KISS-leaning DRY (the double `&` is intentional): choose the simplest
-thing that works and keep each fact in one place.
+## Philosophy
+
+KISS && KISS-leaning DRY && YAGNI (the double `&` is intentional): choose the
+simplest thing that works, keep each fact in one place, and build only for the
+case the task describes.
 
 ## Project
 
@@ -15,9 +18,10 @@ thing that works and keep each fact in one place.
 `src/lib/stacks/event-notifier.stack.ts`; `cdk.json` tells the CDK Toolkit how
 to run the app. Under `src/lib/`, an L3 construct lives in
 `src/lib/constructs/<name>.construct.ts` and a stack in
-`src/lib/stacks/<name>.stack.ts`. The repository is public: code, comments,
-docs, commits and pull requests are in English, and only the chat with the
-developer may be in Spanish.
+`src/lib/stacks/<name>.stack.ts`; the files a construct reads at synth time live
+in `src/lib/templates/` and follow `<name>.template.<extension>`. The repository
+is public: code, comments, docs, commits and pull requests are in English, and
+only the chat with the developer may be in Spanish.
 
 ## Where each rule lives
 
@@ -63,8 +67,8 @@ Two command surfaces, split by what they touch:
   it authenticates with its own identity (OIDC), not the developer's profile.
 - `mise install` is the bootstrap: it installs the tools, the dependencies and
   the Git hooks.
-- `mise.local.toml` holds the profile, the bucket name and the notification
-  addresses; start it from `mise.local.example.toml` and never overwrite it.
+- `mise.local.toml` holds the local values that `mise.local.example.toml`
+  documents; start it from that file and never overwrite it.
 - `pnpm quality:check` runs the local quality scripts; a CI step calls a script,
   never a copy of its command.
 - Keep each task in `mise.toml` in the section of the resource it acts on, in
@@ -103,6 +107,10 @@ Two command surfaces, split by what they touch:
 
 - A comment explains why the code is what it is or cites the source of a rule
   the reader cannot infer; anything that restates the code is deleted.
+- A construct takes by props what exists on its own, such as a bucket, and owns
+  what exists only for it, such as a template or a policy: no caller creates or
+  assembles the ARNs of its internals. Extract a resource when a second consumer
+  appears, not in anticipation of one.
 
 ## Git
 
@@ -175,6 +183,9 @@ error; never read a whole README into context or re-read a section.
 - If a check cannot run, stop and report it; never skip it or make it
   conditional to turn the gate green. Never report a check as passed if it was
   not run.
+- Show the final files before committing when the change spans several atomic
+  commits, or when one file feeds more than one: a correction then costs an
+  edit, not an amend or a revert.
 - When you finish, state what changed, which checks ran and what could not be
   verified.
 

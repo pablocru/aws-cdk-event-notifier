@@ -6,9 +6,9 @@ S3 bucket object creation and deletion, using Amazon SES managed as IaC.
 ## Motivation
 
 This project started as an exercise to practice Infrastructure as Code with AWS
-CDK, with the goal of demonstrating best practices (restricted IAM, templates as
-assets, unit and infrastructure tests) and serving as a starting point for
-larger projects that need this kind of notifications.
+CDK. It shows best practices such as restricted IAM, unit tests and
+infrastructure tests, and serves as a starting point for larger projects that
+need this kind of notifications.
 
 ## Prerequisites
 
@@ -28,29 +28,21 @@ mise run pipeline:bucket
 mise run cdk:destroy
 ```
 
-`pipeline:deploy` checks the session, deploys the stack and stores the bucket
-name in `mise.local.toml`. The deploy asks SES to verify both addresses, so open
-the two verification emails before the next pipeline. `pipeline:bucket` asserts
-the verification, then uploads, lists and deletes a test object; each write
-triggers a notification email. `cdk:destroy` removes the stack and its objects.
-The pipelines are the supported entry point: a single task, such as
-`aws:bucket:put`, assumes its preconditions.
+`pipeline:deploy` deploys the stack and asks SES to verify both addresses, so
+open the two verification emails before the test. `pipeline:bucket` is the
+manual end-to-end test of the notification: the emails it produces are the
+verdict. `cdk:destroy` removes the stack and its objects. `mise tasks` lists
+every task and its purpose: the pipelines compose them, so a single task assumes
+the preconditions of its pipeline.
 
 ## Notifications
 
-The stack subscribes one Lambda function to the `s3:ObjectCreated:*` and
-`s3:ObjectRemoved:*` events of the bucket. For each record in the event, the
-function sends a plain-text email with Amazon SES from `notificationSender` to
-`notificationRecipient`.
+The stack sends one email for each object created in or removed from the bucket,
+from the configured sender to the configured recipient, with an HTML part and a
+text part. The function cannot send any other email.
 
-The function role may only call `ses:SendEmail` on the sender and recipient
-identities, with `ses:FromAddress` equal to the sender and `ses:Recipients`
-limited to the recipient. The addresses come from the CDK context, which the CDK
-tasks fill from `mise.local.toml`; `cdk.json` defaults both, so a synth needs no
-configuration.
-
-A new AWS account starts in the SES sandbox, which only delivers to verified
-addresses. Outside it, the policy keeps the same limit.
+SES verifies both addresses, and a new AWS account only delivers to verified
+addresses until it leaves the sandbox.
 
 ## Contribute
 

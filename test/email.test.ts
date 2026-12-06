@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assertEmailAddress, isEmailAddress } from "../src/shared/email";
+import {
+  assertEmailAddress,
+  escapeHtml,
+  isEmailAddress,
+} from "../src/shared/email";
 
 describe("isEmailAddress", () => {
   it.each([
@@ -54,5 +58,17 @@ describe("assertEmailAddress", () => {
     expect(() => assertEmailAddress("nope", "notificationSender")).toThrow(
       "notificationSender must be a valid email address",
     );
+  });
+});
+
+describe("escapeHtml", () => {
+  it("escapes the characters that can break markup", () => {
+    expect(escapeHtml(`<a href="x">Tom & Jerry's</a>`)).toBe(
+      "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;",
+    );
+  });
+
+  it("leaves a plain value untouched", () => {
+    expect(escapeHtml("folder/hello world.txt")).toBe("folder/hello world.txt");
   });
 });

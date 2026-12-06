@@ -1,12 +1,19 @@
-import type { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import type { SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
 import type { S3Event } from "aws-lambda";
 import { describe, expect, it, vi } from "vitest";
 import { createHandler, loadConfig } from "../src/lambda/notify";
 import { s3Record } from "./s3-record";
 
+const ENV = {
+  NOTIFICATION_SENDER: "notifications@example.com",
+  NOTIFICATION_RECIPIENT: "owner@example.com",
+  NOTIFICATION_TEMPLATE_NAME: "TestStack-bucket-events",
+};
+
 const config = {
   sender: "notifications@example.com",
   recipient: "owner@example.com",
+  templateName: "TestStack-bucket-events",
 };
 
 function event(...records: ReturnType<typeof s3Record>[]): S3Event {
@@ -14,31 +21,25 @@ function event(...records: ReturnType<typeof s3Record>[]): S3Event {
 }
 
 function fakeSes() {
-  const send = vi.fn<(command: SendEmailCommand) => Promise<unknown>>();
+  const send =
+    vi.fn<(command: SendTemplatedEmailCommand) => Promise<unknown>>();
 
   return { send, sesClient: { send } as unknown as SESClient };
 }
 
+function templateData(command: SendTemplatedEmailCommand) {
+  return JSON.parse(command.input.TemplateData ?? "{}");
+}
+
 describe("loadConfig", () => {
-  it("reads the notification addresses from the environment", () => {
-    expect(
-      loadConfig({
-        NOTIFICATION_SENDER: "notifications@example.com",
-        NOTIFICATION_RECIPIENT: "owner@example.com",
-      }),
-    ).toEqual({
-      sender: "notifications@example.com",
-      recipient: "owner@example.com",
-    });
+  it("reads the notification settings from the environment", () => {
+    expect(loadConfig(ENV)).toEqual(config);
   });
 
   it.each(["NOTIFICATION_SENDER", "NOTIFICATION_RECIPIENT"])(
     "rejects a missing %s",
     (name) => {
-      const env: NodeJS.ProcessEnv = {
-        NOTIFICATION_SENDER: "notifications@example.com",
-        NOTIFICATION_RECIPIENT: "owner@example.com",
-      };
+      const env: NodeJS.ProcessEnv = { ...ENV };
       delete env[name];
 
       expect(() => loadConfig(env)).toThrow(
@@ -46,10 +47,19 @@ describe("loadConfig", () => {
       );
     },
   );
+
+  it("rejects a missing template name", () => {
+    const env: NodeJS.ProcessEnv = { ...ENV };
+    delete env.NOTIFICATION_TEMPLATE_NAME;
+
+    expect(() => loadConfig(env)).toThrow(
+      "NOTIFICATION_TEMPLATE_NAME must be a valid SES template name",
+    );
+  });
 });
 
 describe("createHandler", () => {
-  it("sends one plain-text email per record from the sender to the recipient", async () => {
+  it("sends one templated email per record from the sender to the recipient", async () => {
     const { send, sesClient } = fakeSes();
 
     await createHandler(
@@ -63,61 +73,53 @@ describe("createHandler", () => {
     );
 
     expect(send).toHaveBeenCalledTimes(2);
-    expect(send.mock.calls[0][0].input).toEqual({
+
+    const [created, removed] = send.mock.calls.map(([command]) => command);
+
+    expect(created.input).toMatchObject({
       Source: "notifications@example.com",
       Destination: { ToAddresses: ["owner@example.com"] },
-      Message: {
-        Subject: { Data: "S3 ObjectCreated:Put: hello.txt", Charset: "UTF-8" },
-        Body: {
-          Text: {
-            Data: [
-              "Bucket: example-bucket",
-              "Object: hello.txt",
-              "Event: ObjectCreated:Put",
-              "Time: 2026-12-01T10:00:00.000Z",
-              "Size: 16 bytes",
-            ].join("\n"),
-            Charset: "UTF-8",
-          },
-        },
+      Template: "TestStack-bucket-events",
+    });
+    expect(templateData(created)).toEqual({
+      event: { name: "ObjectCreated:Put", time: "2026-12-01T10:00:00.000Z" },
+      bucket: { name: "example-bucket" },
+      object: { key: "hello.txt", keyHtml: "hello.txt", size: "16 bytes" },
+    });
+    expect(templateData(removed)).toMatchObject({
+      event: { name: "ObjectRemoved:Delete" },
+      object: { size: "-" },
+    });
+  });
+
+  it("decodes the URL-encoded key and escapes it for the HTML part", async () => {
+    const { send, sesClient } = fakeSes();
+
+    await createHandler(
+      sesClient,
+      config,
+    )(event(s3Record({}, { key: "folder/my+file%20%3Ctag%3E.txt" })));
+
+    expect(templateData(send.mock.calls[0][0])).toMatchObject({
+      object: {
+        key: "folder/my file <tag>.txt",
+        keyHtml: "folder/my file &lt;tag&gt;.txt",
       },
     });
-    expect(send.mock.calls[1][0].input.Message?.Subject?.Data).toBe(
-      "S3 ObjectRemoved:Delete: hello.txt",
-    );
   });
 
-  it("decodes the URL-encoded key in the subject and the body", async () => {
+  it("replaces control characters in the key", async () => {
     const { send, sesClient } = fakeSes();
 
     await createHandler(
       sesClient,
       config,
-    )(event(s3Record({}, { key: "folder/my+file%20name.txt" })));
+    )(event(s3Record({}, { key: "line%0Abreak.txt" })));
 
-    expect(send.mock.calls[0][0].input.Message?.Subject?.Data).toBe(
-      "S3 ObjectCreated:Put: folder/my file name.txt",
-    );
-    expect(send.mock.calls[0][0].input.Message?.Body?.Text?.Data).toContain(
-      "Object: folder/my file name.txt",
-    );
-  });
+    const { object } = templateData(send.mock.calls[0][0]);
 
-  it("omits the size when S3 does not send one", async () => {
-    const { send, sesClient } = fakeSes();
-
-    await createHandler(
-      sesClient,
-      config,
-    )(
-      event(
-        s3Record({ eventName: "ObjectRemoved:Delete" }, { size: undefined }),
-      ),
-    );
-
-    expect(send.mock.calls[0][0].input.Message?.Body?.Text?.Data).not.toContain(
-      "Size:",
-    );
+    expect(object.key).toBe("line break.txt");
+    expect(object.key).not.toMatch(/\p{Cc}/u);
   });
 
   it("sends nothing when the event has no records", async () => {

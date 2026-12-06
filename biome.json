@@ -10,5 +10,11 @@
   },
   "formatter": {
     "useEditorconfig": true
+  },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": {
+      "enabled": true
+    }
   }
 }

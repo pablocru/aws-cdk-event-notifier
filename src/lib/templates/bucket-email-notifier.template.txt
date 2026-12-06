@@ -1,0 +1,5 @@
+S3 bucket event: {{event.name}}
+Object: {{object.key}}
+Bucket: {{bucket.name}}
+Time: {{event.time}}
+Size: {{object.size}}

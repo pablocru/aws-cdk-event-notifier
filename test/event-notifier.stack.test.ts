@@ -84,12 +84,14 @@ describe("EventNotifierStack", () => {
     const template = synthesize();
 
     template.resourceCountIs("AWS::SES::EmailIdentity", 2);
+    template.resourceCountIs("AWS::SES::Template", 1);
     template.resourceCountIs("AWS::Lambda::Permission", 1);
     template.hasResourceProperties("AWS::Lambda::Function", {
       Environment: {
         Variables: {
           NOTIFICATION_SENDER: "notifications@example.com",
           NOTIFICATION_RECIPIENT: "owner@example.com",
+          NOTIFICATION_TEMPLATE_NAME: "TestStack-bucket-events",
         },
       },
     });

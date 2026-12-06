@@ -9,9 +9,21 @@ import {
 
 const { Match } = assertions;
 
-function synthesize(props: Partial<BucketEmailNotifierProps> = {}) {
+const TEMPLATE_NAME = "TestStack-bucket-events";
+
+interface Statement {
+  Action: string | string[];
+  Effect: string;
+  Resource: unknown;
+  Condition?: unknown;
+}
+
+function synthesize(
+  props: Partial<BucketEmailNotifierProps> = {},
+  stackId = "TestStack",
+) {
   const app = new cdk.App();
-  const stack = new cdk.Stack(app, "TestStack");
+  const stack = new cdk.Stack(app, stackId);
   const bucket = new s3.Bucket(stack, "Bucket");
 
   new BucketEmailNotifier(stack, "Notifier", {
@@ -24,26 +36,25 @@ function synthesize(props: Partial<BucketEmailNotifierProps> = {}) {
   return assertions.Template.fromStack(stack);
 }
 
-function sendEmailStatement(template: assertions.Template) {
-  for (const policy of Object.values(
-    template.findResources("AWS::IAM::Policy"),
-  )) {
-    const statement = (
-      policy.Properties.PolicyDocument.Statement as Array<{
-        Action: string;
-        Resource: unknown;
-      }>
-    ).find(({ Action }) => Action === "ses:SendEmail");
-
-    if (statement) {
-      return statement;
-    }
-  }
-
-  throw new Error("no ses:SendEmail statement");
+function policyStatements(template: assertions.Template): Statement[] {
+  return Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
+    (policy) => policy.Properties.PolicyDocument.Statement as Statement[],
+  );
 }
 
-function resourceArns(statement: { Resource: unknown }) {
+function statementFor(template: assertions.Template, action: string) {
+  const statement = policyStatements(template).find(({ Action }) =>
+    Array.isArray(Action) ? Action.includes(action) : Action === action,
+  );
+
+  if (!statement) {
+    throw new Error(`no ${action} statement`);
+  }
+
+  return statement;
+}
+
+function resourceArns(statement: Statement) {
   return Array.isArray(statement.Resource)
     ? statement.Resource
     : [statement.Resource];
@@ -80,7 +91,7 @@ describe("BucketEmailNotifier", () => {
     }).resourceCountIs("AWS::SES::EmailIdentity", 1);
   });
 
-  it("deploys one arm64 Node.js 24 function with the addresses", () => {
+  it("deploys one arm64 Node.js 24 function with the addresses and the template", () => {
     const template = synthesize();
 
     expect(
@@ -97,40 +108,79 @@ describe("BucketEmailNotifier", () => {
         Variables: Match.exact({
           NOTIFICATION_SENDER: "notifications@example.com",
           NOTIFICATION_RECIPIENT: "owner@example.com",
+          NOTIFICATION_TEMPLATE_NAME: TEMPLATE_NAME,
         }),
       },
     });
   });
 
-  it("allows sending only from the sender to the recipient", () => {
+  it("creates the template with the subject, the HTML part and the text part", () => {
     const template = synthesize();
 
-    template.hasResourceProperties("AWS::IAM::Policy", {
-      PolicyDocument: {
-        Statement: [
-          {
-            Action: "ses:SendEmail",
-            Effect: "Allow",
-            Condition: {
-              StringEquals: { "ses:FromAddress": "notifications@example.com" },
-              "ForAllValues:StringEquals": {
-                "ses:Recipients": ["owner@example.com"],
-              },
-              Null: { "ses:Recipients": "false" },
-            },
-          },
-        ],
+    template.resourceCountIs("AWS::SES::Template", 1);
+    template.hasResourceProperties("AWS::SES::Template", {
+      Template: {
+        TemplateName: TEMPLATE_NAME,
+        SubjectPart: "S3 {{event.name}}: {{object.key}}",
+        HtmlPart: Match.stringLikeRegexp("<h1"),
+        TextPart: [
+          "S3 bucket event: {{event.name}}",
+          "Object: {{object.key}}",
+          "Bucket: {{bucket.name}}",
+          "Time: {{event.time}}",
+          "Size: {{object.size}}",
+          "",
+        ].join("\n"),
       },
     });
-    expect(resourceArns(sendEmailStatement(template))).toHaveLength(2);
+  });
+
+  it("escapes the object key in the HTML part", () => {
+    synthesize().hasResourceProperties("AWS::SES::Template", {
+      Template: {
+        HtmlPart: Match.stringLikeRegexp("\\{\\{object\\.keyHtml\\}\\}"),
+      },
+    });
+  });
+
+  it("rejects a stack name that pushes the template name past the SES limit", () => {
+    expect(() => synthesize({}, "A".repeat(60))).toThrow(
+      "templateName must be a valid SES template name",
+    );
+  });
+
+  it("allows sending the template only from the sender to the recipient", () => {
+    const statement = statementFor(synthesize(), "ses:SendTemplatedEmail");
+
+    expect(statement.Effect).toBe("Allow");
+    expect(statement.Condition).toEqual({
+      StringEquals: { "ses:FromAddress": "notifications@example.com" },
+      "ForAllValues:StringEquals": {
+        "ses:Recipients": ["owner@example.com"],
+      },
+      Null: { "ses:Recipients": "false" },
+    });
+
+    const arns = resourceArns(statement);
+    expect(arns).toHaveLength(3);
+    expect(JSON.stringify(arns)).toContain(`template/${TEMPLATE_NAME}`);
   });
 
   it("allows sending from a single identity when the addresses match", () => {
-    const template = synthesize({
-      notificationRecipient: "notifications@example.com",
-    });
+    const statement = statementFor(
+      synthesize({ notificationRecipient: "notifications@example.com" }),
+      "ses:SendTemplatedEmail",
+    );
 
-    expect(resourceArns(sendEmailStatement(template))).toHaveLength(1);
+    expect(resourceArns(statement)).toHaveLength(2);
+  });
+
+  it("denies the plain and the raw send actions", () => {
+    const statement = statementFor(synthesize(), "ses:SendEmail");
+
+    expect(statement.Effect).toBe("Deny");
+    expect(statement.Action).toEqual(["ses:SendEmail", "ses:SendRawEmail"]);
+    expect(statement.Resource).toBe("*");
   });
 
   it("subscribes the function to created and removed objects", () => {
