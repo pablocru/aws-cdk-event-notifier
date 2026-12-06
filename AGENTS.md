@@ -18,9 +18,10 @@ case the task describes.
 `src/lib/stacks/event-notifier.stack.ts`; `cdk.json` tells the CDK Toolkit how
 to run the app. Under `src/lib/`, an L3 construct lives in
 `src/lib/constructs/<name>.construct.ts` and a stack in
-`src/lib/stacks/<name>.stack.ts`. The repository is public: code, comments,
-docs, commits and pull requests are in English, and only the chat with the
-developer may be in Spanish.
+`src/lib/stacks/<name>.stack.ts`; the files a construct reads at synth time live
+in `src/lib/templates/` and follow `<name>.template.<extension>`. The repository
+is public: code, comments, docs, commits and pull requests are in English, and
+only the chat with the developer may be in Spanish.
 
 ## Where each rule lives
 
