@@ -5,8 +5,11 @@ accurate: when you change tooling, scripts, tasks or conventions, update it and
 audit the repository for stale references in the same change. State the outcome
 a rule protects, not the technique that achieves it.
 
-KISS && KISS-leaning DRY (the double `&` is intentional): choose the simplest
-thing that works and keep each fact in one place.
+## Philosophy
+
+KISS && KISS-leaning DRY && YAGNI (the double `&` is intentional): choose the
+simplest thing that works, keep each fact in one place, and build only for the
+case the task describes.
 
 ## Project
 
@@ -63,8 +66,8 @@ Two command surfaces, split by what they touch:
   it authenticates with its own identity (OIDC), not the developer's profile.
 - `mise install` is the bootstrap: it installs the tools, the dependencies and
   the Git hooks.
-- `mise.local.toml` holds the profile, the bucket name and the notification
-  addresses; start it from `mise.local.example.toml` and never overwrite it.
+- `mise.local.toml` holds the local values that `mise.local.example.toml`
+  documents; start it from that file and never overwrite it.
 - `pnpm quality:check` runs the local quality scripts; a CI step calls a script,
   never a copy of its command.
 - Keep each task in `mise.toml` in the section of the resource it acts on, in
@@ -103,6 +106,10 @@ Two command surfaces, split by what they touch:
 
 - A comment explains why the code is what it is or cites the source of a rule
   the reader cannot infer; anything that restates the code is deleted.
+- A construct takes by props what exists on its own, such as a bucket, and owns
+  what exists only for it, such as a template or a policy: no caller creates or
+  assembles the ARNs of its internals. Extract a resource when a second consumer
+  appears, not in anticipation of one.
 
 ## Git
 
