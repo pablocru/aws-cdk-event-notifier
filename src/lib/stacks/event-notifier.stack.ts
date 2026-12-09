@@ -3,8 +3,13 @@ import * as cdk from "aws-cdk-lib/core";
 import type { Construct } from "constructs";
 import { BucketEmailNotifier } from "../constructs/bucket-email-notifier.construct";
 
+export interface EventNotifierStackProps extends cdk.StackProps {
+  readonly sender: string;
+  readonly recipient: string;
+}
+
 export class EventNotifierStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+  constructor(scope: Construct, id: string, props: EventNotifierStackProps) {
     super(scope, id, props);
 
     const bucket = new s3.Bucket(this, "Bucket", {
@@ -17,8 +22,8 @@ export class EventNotifierStack extends cdk.Stack {
 
     new BucketEmailNotifier(this, "EmailNotifier", {
       bucket,
-      notificationSender: this.node.tryGetContext("notificationSender"),
-      notificationRecipient: this.node.tryGetContext("notificationRecipient"),
+      sender: props.sender,
+      recipient: props.recipient,
     });
   }
 }
