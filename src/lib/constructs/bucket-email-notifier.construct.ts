@@ -11,13 +11,12 @@ import {
   aws_ses as ses,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
-import { assertEmailAddress } from "../../shared/email";
 import { assertTemplateName } from "../../shared/ses";
 
 export interface BucketEmailNotifierProps {
   readonly bucket: s3.IBucket;
-  readonly notificationSender: string;
-  readonly notificationRecipient: string;
+  readonly sender: string;
+  readonly recipient: string;
 }
 
 const TEMPLATE_CHARSET: BufferEncoding = "utf8";
@@ -29,14 +28,7 @@ export class BucketEmailNotifier extends Construct {
   constructor(scope: Construct, id: string, props: BucketEmailNotifierProps) {
     super(scope, id);
 
-    const notificationSender = assertEmailAddress(
-      props.notificationSender,
-      "notificationSender",
-    );
-    const notificationRecipient = assertEmailAddress(
-      props.notificationRecipient,
-      "notificationRecipient",
-    );
+    const { bucket, sender, recipient } = props;
 
     const templateName = assertTemplateName(
       `${Stack.of(this).stackName}-bucket-events`,
@@ -47,15 +39,15 @@ export class BucketEmailNotifier extends Construct {
     // requirement: the policy below ties every send to this pair.
     const verifiedIdentities: ses.EmailIdentity[] = [
       new ses.EmailIdentity(this, "SenderIdentity", {
-        identity: ses.Identity.email(notificationSender),
+        identity: ses.Identity.email(sender),
       }),
     ];
 
     // One identity covers both addresses when they match.
-    if (notificationRecipient !== notificationSender) {
+    if (recipient !== sender) {
       verifiedIdentities.push(
         new ses.EmailIdentity(this, "RecipientIdentity", {
-          identity: ses.Identity.email(notificationRecipient),
+          identity: ses.Identity.email(recipient),
         }),
       );
     }
@@ -81,8 +73,8 @@ export class BucketEmailNotifier extends Construct {
       architecture: lambda.Architecture.ARM_64,
       timeout: Duration.seconds(10),
       environment: {
-        NOTIFICATION_SENDER: notificationSender,
-        NOTIFICATION_RECIPIENT: notificationRecipient,
+        NOTIFICATION_SENDER: sender,
+        NOTIFICATION_RECIPIENT: recipient,
         NOTIFICATION_TEMPLATE_NAME: templateName,
       },
     });
@@ -106,9 +98,9 @@ export class BucketEmailNotifier extends Construct {
           }),
         ],
         conditions: {
-          StringEquals: { "ses:FromAddress": notificationSender },
+          StringEquals: { "ses:FromAddress": sender },
           "ForAllValues:StringEquals": {
-            "ses:Recipients": [notificationRecipient],
+            "ses:Recipients": [recipient],
           },
           Null: { "ses:Recipients": "false" },
         },
@@ -129,7 +121,7 @@ export class BucketEmailNotifier extends Construct {
       s3.EventType.OBJECT_CREATED,
       s3.EventType.OBJECT_REMOVED,
     ]) {
-      props.bucket.addEventNotification(event, new s3n.LambdaDestination(fn));
+      bucket.addEventNotification(event, new s3n.LambdaDestination(fn));
     }
   }
 }

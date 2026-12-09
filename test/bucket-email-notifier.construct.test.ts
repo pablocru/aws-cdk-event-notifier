@@ -28,8 +28,8 @@ function synthesize(
 
   new BucketEmailNotifier(stack, "Notifier", {
     bucket,
-    notificationSender: "notifications@example.com",
-    notificationRecipient: "owner@example.com",
+    sender: "notifications@example.com",
+    recipient: "owner@example.com",
     ...props,
   });
 
@@ -87,7 +87,7 @@ describe("BucketEmailNotifier", () => {
 
   it("verifies a single identity when the addresses match", () => {
     synthesize({
-      notificationRecipient: "notifications@example.com",
+      recipient: "notifications@example.com",
     }).resourceCountIs("AWS::SES::EmailIdentity", 1);
   });
 
@@ -168,7 +168,7 @@ describe("BucketEmailNotifier", () => {
 
   it("allows sending from a single identity when the addresses match", () => {
     const statement = statementFor(
-      synthesize({ notificationRecipient: "notifications@example.com" }),
+      synthesize({ recipient: "notifications@example.com" }),
       "ses:SendTemplatedEmail",
     );
 
@@ -196,13 +196,4 @@ describe("BucketEmailNotifier", () => {
     );
     template.resourceCountIs("AWS::Lambda::Permission", 1);
   });
-
-  it.each(["notificationSender", "notificationRecipient"])(
-    "rejects an invalid %s",
-    (name) => {
-      expect(() => synthesize({ [name]: "not-an-address" })).toThrow(
-        `${name} must be a valid email address`,
-      );
-    },
-  );
 });

@@ -14,15 +14,31 @@ case the task describes.
 ## Project
 
 `aws-cdk-event-notifier`: an AWS CDK app in TypeScript. The entry point is
-`src/bin/app.ts` and the stack is `EventNotifierStack` in
-`src/lib/stacks/event-notifier.stack.ts`; `cdk.json` tells the CDK Toolkit how
-to run the app. The `src/bin/` directory already names the layer, so its files
-do not repeat the project name. Under `src/lib/`, an L3 construct lives in
-`src/lib/constructs/<name>.construct.ts` and a stack in
-`src/lib/stacks/<name>.stack.ts`; the files a construct reads at synth time live
-in `src/lib/templates/` and follow `<name>.template.<extension>`. The repository
-is public: code, comments, docs, commits and pull requests are in English, and
-only the chat with the developer may be in Spanish.
+`src/bin/app.ts` and `cdk.json` tells the CDK Toolkit how to run the app. The
+repository is public: code, comments, docs, commits and pull requests are in
+English, and only the chat with the developer may be in Spanish.
+
+## Layers
+
+- `src/bin/` is the composition root. `app.ts` is the single entry point: it
+  instantiates the app, takes each stack's group from the config by
+  destructuring, and instantiates every stack with the props it needs.
+  `config.ts` is the only place allowed to read the CDK context, or the
+  environment if that becomes necessary; it validates and parses those values
+  into one typed object per stack, and per tag group when they exist. The
+  directory names the layer, so its files do not repeat the project name.
+- `src/lib/stacks/` holds one stack per `<kebab-case-name>.stack.ts`. A stack
+  declares its own props interface extending `StackProps`, takes from props
+  everything it needs, and decides where each construct prop comes from.
+- `src/lib/constructs/` holds one L3 construct per
+  `<kebab-case-name>.construct.ts`. A construct groups resources that stand on
+  their own and can be reused in this stack or in another one; its props
+  interface extends nothing and receives what exists on its own, such as a
+  bucket.
+- `src/lib/templates/` holds the files a construct reads at synth time, named
+  `<kebab-case-name>.template.<extension>`.
+- `src/shared/` holds a helper only when both the CDK app and the lambda use it.
+- `src/lambda/` holds the handler and the helpers only it uses.
 
 ## Where each rule lives
 
@@ -99,21 +115,17 @@ Two command surfaces, split by what they touch:
   drops the redundant qualifier: `NotificationConfig.sender`, not
   `NotificationConfig.notificationSender`. The distinctive word stays, so a
   case-insensitive search still finds every use.
-- Name a test file after the source file it covers: the construct
-  `bucket-email-notifier.construct.ts` is covered by
-  `bucket-email-notifier.construct.test.ts`, and the stack
-  `event-notifier.stack.ts` by `event-notifier.stack.test.ts`.
+- Name a test file after the source file it covers: keep the name and add
+  `.test` before the extension (`event-notifier.stack.ts` is covered by
+  `event-notifier.stack.test.ts`).
 
 ## Code
 
 - A comment explains why the code is what it is or cites the source of a rule
   the reader cannot infer; anything that restates the code is deleted.
-- A construct takes by props what exists on its own, such as a bucket, and owns
-  what exists only for it, such as a template or a policy: no caller creates or
-  assembles the ARNs of its internals. Extract a resource when a second consumer
-  appears, not in anticipation of one.
-- `src/shared/` holds a helper only when both the CDK app and the Lambda use it;
-  a helper only one side uses stays with that side.
+- A construct owns what exists only for it, such as a template or a policy: no
+  caller creates or assembles the ARNs of its internals. Extract a resource when
+  a second consumer appears, not in anticipation of one.
 
 ## Git
 

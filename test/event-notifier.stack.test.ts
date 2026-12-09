@@ -1,25 +1,28 @@
 import * as assertions from "aws-cdk-lib/assertions";
 import * as cdk from "aws-cdk-lib/core";
-import { describe, expect, it } from "vitest";
-import { EventNotifierStack } from "../src/lib/stacks/event-notifier.stack";
+import { describe, it } from "vitest";
+import {
+  EventNotifierStack,
+  type EventNotifierStackProps,
+} from "../src/lib/stacks/event-notifier.stack";
 
-const CONTEXT = {
-  notificationSender: "notifications@example.com",
-  notificationRecipient: "owner@example.com",
+const STACK_PROPS: EventNotifierStackProps = {
+  sender: "notifications@example.com",
+  recipient: "owner@example.com",
 };
 
 const templates = new Map<string, assertions.Template>();
 
-function synthesize(context: Record<string, string> = CONTEXT) {
-  const key = JSON.stringify(context);
+function synthesize(props: EventNotifierStackProps = STACK_PROPS) {
+  const key = JSON.stringify(props);
   const cached = templates.get(key);
   if (cached) {
     return cached;
   }
 
-  const app = new cdk.App({ context });
+  const app = new cdk.App();
   const template = assertions.Template.fromStack(
-    new EventNotifierStack(app, "TestStack"),
+    new EventNotifierStack(app, "TestStack", props),
   );
   templates.set(key, template);
 
@@ -95,25 +98,5 @@ describe("EventNotifierStack", () => {
         },
       },
     });
-  });
-
-  it("reads the addresses from the CDK context", () => {
-    synthesize({
-      ...CONTEXT,
-      notificationSender: "other@example.com",
-    }).hasResourceProperties("AWS::Lambda::Function", {
-      Environment: {
-        Variables: {
-          NOTIFICATION_SENDER: "other@example.com",
-          NOTIFICATION_RECIPIENT: "owner@example.com",
-        },
-      },
-    });
-  });
-
-  it("fails when the context has no addresses", () => {
-    expect(() => synthesize({})).toThrow(
-      "notificationSender must be a valid email address",
-    );
   });
 });
