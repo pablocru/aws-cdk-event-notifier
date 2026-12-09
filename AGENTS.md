@@ -111,6 +111,8 @@ Two command surfaces, split by what they touch:
   what exists only for it, such as a template or a policy: no caller creates or
   assembles the ARNs of its internals. Extract a resource when a second consumer
   appears, not in anticipation of one.
+- `src/shared/` holds a helper only when both the CDK app and the Lambda use it;
+  a helper only one side uses stays with that side.
 
 ## Git
 

@@ -1,6 +1,6 @@
 import { type SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
 import type { S3Event, S3EventRecord } from "aws-lambda";
-import { assertEmailAddress, escapeHtml } from "../shared/email";
+import { assertEmailAddress } from "../shared/email";
 import { assertTemplateName } from "../shared/ses";
 
 interface NotificationConfig {
@@ -36,6 +36,22 @@ export function loadConfig(env: NodeJS.ProcessEnv): NotificationConfig {
       "NOTIFICATION_TEMPLATE_NAME",
     ),
   };
+}
+
+const HTML_ENTITIES: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+/**
+ * Escapes the characters that can break markup. SES inserts the template data
+ * without escaping it.
+ */
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character]);
 }
 
 function buildTemplateData(record: S3EventRecord): TemplateData {

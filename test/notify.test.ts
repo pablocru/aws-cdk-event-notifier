@@ -1,7 +1,7 @@
 import type { SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
 import type { S3Event } from "aws-lambda";
 import { describe, expect, it, vi } from "vitest";
-import { createHandler, loadConfig } from "../src/lambda/notify";
+import { createHandler, escapeHtml, loadConfig } from "../src/lambda/notify";
 import { s3Record } from "./s3-record";
 
 const ENV = {
@@ -128,5 +128,17 @@ describe("createHandler", () => {
     await createHandler(sesClient, config)({ Records: [] });
 
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("escapeHtml", () => {
+  it("escapes the characters that can break markup", () => {
+    expect(escapeHtml(`<a href="x">Tom & Jerry's</a>`)).toBe(
+      "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;",
+    );
+  });
+
+  it("leaves a plain value untouched", () => {
+    expect(escapeHtml("folder/hello world.txt")).toBe("folder/hello world.txt");
   });
 });
