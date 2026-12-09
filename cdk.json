@@ -1,5 +1,5 @@
 {
-  "app": "pnpm exec tsc && pnpm exec tsx src/bin/event-notifier.ts",
+  "app": "pnpm exec tsc && pnpm exec tsx src/bin/app.ts",
   "watch": {
     "include": ["src/**"],
     "exclude": ["node_modules", "cdk.out"]

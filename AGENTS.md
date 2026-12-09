@@ -14,9 +14,10 @@ case the task describes.
 ## Project
 
 `aws-cdk-event-notifier`: an AWS CDK app in TypeScript. The entry point is
-`src/bin/event-notifier.ts` and the stack is `EventNotifierStack` in
+`src/bin/app.ts` and the stack is `EventNotifierStack` in
 `src/lib/stacks/event-notifier.stack.ts`; `cdk.json` tells the CDK Toolkit how
-to run the app. Under `src/lib/`, an L3 construct lives in
+to run the app. The `src/bin/` directory already names the layer, so its files
+do not repeat the project name. Under `src/lib/`, an L3 construct lives in
 `src/lib/constructs/<name>.construct.ts` and a stack in
 `src/lib/stacks/<name>.stack.ts`; the files a construct reads at synth time live
 in `src/lib/templates/` and follow `<name>.template.<extension>`. The repository
