@@ -8,7 +8,7 @@ import {
 
 const STACK_PROPS: EventNotifierStackProps = {
   sender: "notifications@example.com",
-  recipient: "owner@example.com",
+  recipientList: ["owner@example.com"],
 };
 
 const templates = new Map<string, assertions.Template>();
@@ -93,10 +93,23 @@ describe("EventNotifierStack", () => {
       Environment: {
         Variables: {
           NOTIFICATION_SENDER: "notifications@example.com",
-          NOTIFICATION_RECIPIENT: "owner@example.com",
+          NOTIFICATION_RECIPIENT_CSV: "owner@example.com",
           NOTIFICATION_TEMPLATE_NAME: "TestStack-bucket-events",
         },
       },
     });
+  });
+
+  it("verifies two identities when the sender is also a recipient", () => {
+    const template = synthesize({
+      sender: "notification-sender@example.com",
+      recipientList: [
+        "notification-sender@example.com",
+        "notification-recipient@example.com",
+      ],
+    });
+
+    template.resourceCountIs("AWS::SES::EmailIdentity", 2);
+    template.resourceCountIs("AWS::SES::Template", 1);
   });
 });

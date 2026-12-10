@@ -2,19 +2,31 @@ import type { SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
 import type { S3Event } from "aws-lambda";
 import { describe, expect, it, vi } from "vitest";
 import { createHandler, escapeHtml, loadConfig } from "../src/lambda/notify";
+import {
+  INVALID_EMAIL_ADDRESSES,
+  VALID_EMAIL_ADDRESSES,
+} from "./email-addresses";
 import { s3Record } from "./s3-record";
 
-const ENV = {
+const ENV: NodeJS.ProcessEnv = {
   NOTIFICATION_SENDER: "notifications@example.com",
-  NOTIFICATION_RECIPIENT: "owner@example.com",
+  NOTIFICATION_RECIPIENT_CSV: "owner@example.com,second@example.com",
   NOTIFICATION_TEMPLATE_NAME: "TestStack-bucket-events",
 };
 
 const config = {
   sender: "notifications@example.com",
-  recipient: "owner@example.com",
+  recipientList: ["owner@example.com", "second@example.com"],
   templateName: "TestStack-bucket-events",
 };
+
+const SENDER_ERROR = "NOTIFICATION_SENDER must be a valid email address";
+const LIST_ERROR =
+  "NOTIFICATION_RECIPIENT_CSV must be a list of email addresses";
+
+function envWith(overrides: Record<string, unknown>): NodeJS.ProcessEnv {
+  return { ...ENV, ...overrides } as NodeJS.ProcessEnv;
+}
 
 function event(...records: ReturnType<typeof s3Record>[]): S3Event {
   return { Records: records };
@@ -36,17 +48,15 @@ describe("loadConfig", () => {
     expect(loadConfig(ENV)).toEqual(config);
   });
 
-  it.each(["NOTIFICATION_SENDER", "NOTIFICATION_RECIPIENT"])(
-    "rejects a missing %s",
-    (name) => {
-      const env: NodeJS.ProcessEnv = { ...ENV };
-      delete env[name];
+  it.each([
+    ["NOTIFICATION_SENDER", SENDER_ERROR],
+    ["NOTIFICATION_RECIPIENT_CSV", LIST_ERROR],
+  ])("rejects a missing %s", (name, message) => {
+    const env: NodeJS.ProcessEnv = { ...ENV };
+    delete env[name];
 
-      expect(() => loadConfig(env)).toThrow(
-        `${name} must be a valid email address`,
-      );
-    },
-  );
+    expect(() => loadConfig(env)).toThrow(message);
+  });
 
   it("rejects a missing template name", () => {
     const env: NodeJS.ProcessEnv = { ...ENV };
@@ -56,10 +66,69 @@ describe("loadConfig", () => {
       "NOTIFICATION_TEMPLATE_NAME must be a valid SES template name",
     );
   });
+
+  it.each(VALID_EMAIL_ADDRESSES)("accepts the sender %s", (sender) => {
+    expect(loadConfig(envWith({ NOTIFICATION_SENDER: sender })).sender).toBe(
+      sender,
+    );
+  });
+
+  it.each([...INVALID_EMAIL_ADDRESSES, true, null])(
+    "rejects the sender %s",
+    (sender) => {
+      expect(() =>
+        loadConfig(envWith({ NOTIFICATION_SENDER: sender })),
+      ).toThrow(SENDER_ERROR);
+    },
+  );
+
+  it.each(VALID_EMAIL_ADDRESSES)("accepts the recipient %s", (recipient) => {
+    expect(
+      loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: recipient }))
+        .recipientList,
+    ).toEqual([recipient]);
+  });
+
+  it.each(INVALID_EMAIL_ADDRESSES)("rejects the recipient %s", (recipient) => {
+    expect(() =>
+      loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: recipient })),
+    ).toThrow("NOTIFICATION_RECIPIENT_CSV[0] must be a valid email address");
+  });
+
+  it("rejects a blank entry between recipients", () => {
+    expect(() =>
+      loadConfig(
+        envWith({
+          NOTIFICATION_RECIPIENT_CSV: "owner@example.com,,second@example.com",
+        }),
+      ),
+    ).toThrow("NOTIFICATION_RECIPIENT_CSV[1] must be a valid email address");
+  });
+
+  it.each([
+    ["owner@example.com,owner@example.com", 1, 0],
+    ["owner@example.com,second@example.com,second@example.com", 2, 1],
+    ["owner@example.com,second@example.com,owner@example.com", 2, 0],
+  ])("rejects the repeated recipient in %s", (csv, index, first) => {
+    expect(() =>
+      loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: csv })),
+    ).toThrow(
+      `NOTIFICATION_RECIPIENT_CSV[${index}] repeats NOTIFICATION_RECIPIENT_CSV[${first}]`,
+    );
+  });
+
+  it.each([[true], [["owner@example.com"]]])(
+    "rejects %s as the recipient CSV",
+    (value) => {
+      expect(() =>
+        loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: value })),
+      ).toThrow(LIST_ERROR);
+    },
+  );
 });
 
 describe("createHandler", () => {
-  it("sends one templated email per record from the sender to the recipient", async () => {
+  it("sends one templated email per record from the sender to the recipients", async () => {
     const { send, sesClient } = fakeSes();
 
     await createHandler(
@@ -78,7 +147,9 @@ describe("createHandler", () => {
 
     expect(created.input).toMatchObject({
       Source: "notifications@example.com",
-      Destination: { ToAddresses: ["owner@example.com"] },
+      Destination: {
+        ToAddresses: ["owner@example.com", "second@example.com"],
+      },
       Template: "TestStack-bucket-events",
     });
     expect(templateData(created)).toEqual({

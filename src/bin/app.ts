@@ -7,5 +7,5 @@ const { emailNotify } = loadConfig(app);
 
 new EventNotifierStack(app, "EventNotifierStack", {
   sender: emailNotify.sender,
-  recipient: emailNotify.recipient,
+  recipientList: emailNotify.recipientList,
 });

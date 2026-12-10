@@ -1,10 +1,10 @@
 import type { App } from "aws-cdk-lib/core";
-import { assertEmailAddress } from "../shared/email";
+import { assertEmailAddress, parseEmailAddressCsv } from "../shared/email";
 
 export interface AppConfig {
   readonly emailNotify: {
     readonly sender: string;
-    readonly recipient: string;
+    readonly recipientList: string[];
   };
 }
 
@@ -17,9 +17,9 @@ export function loadConfig(app: App): AppConfig {
         app.node.tryGetContext("notificationSender"),
         "notificationSender",
       ),
-      recipient: assertEmailAddress(
-        app.node.tryGetContext("notificationRecipient"),
-        "notificationRecipient",
+      recipientList: parseEmailAddressCsv(
+        app.node.tryGetContext("notificationRecipientCsv"),
+        "notificationRecipientCsv",
       ),
     },
   };
