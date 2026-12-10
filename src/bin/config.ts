@@ -8,8 +8,6 @@ export interface AppConfig {
   };
 }
 
-// The CDK context is untyped, so validate it once here and hand the stack
-// typed values.
 export function loadConfig(app: App): AppConfig {
   return {
     emailNotify: {
