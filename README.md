@@ -18,7 +18,8 @@ need this kind of notifications.
    `mise.local.example.toml`). mise exports it to every AWS task. If the profile
    does not exist yet, run `aws configure sso`; when the session expires,
    `mise run aws:login` refreshes the token.
-1. `NOTIFICATION_SENDER` and `NOTIFICATION_RECIPIENT` in `mise.local.toml`.
+1. `NOTIFICATION_SENDER` and `NOTIFICATION_RECIPIENT_CSV` in `mise.local.toml`;
+   the list is comma-separated.
 
 ## Usage
 
@@ -28,8 +29,8 @@ mise run pipeline:bucket
 mise run cdk:destroy
 ```
 
-`pipeline:deploy` deploys the stack and asks SES to verify both addresses, so
-open the two verification emails before the test. `pipeline:bucket` is the
+`pipeline:deploy` deploys the stack and asks SES to verify every address, so
+open all the verification emails before the test. `pipeline:bucket` is the
 manual end-to-end test of the notification: the emails it produces are the
 verdict. `cdk:destroy` removes the stack and its objects. `mise tasks` lists
 every task and its purpose: the pipelines compose them, so a single task assumes
@@ -38,10 +39,10 @@ the preconditions of its pipeline.
 ## Notifications
 
 The stack sends one email for each object created in or removed from the bucket,
-from the configured sender to the configured recipient, with an HTML part and a
+from the configured sender to the configured recipients, with an HTML part and a
 text part. The function cannot send any other email.
 
-SES verifies both addresses, and a new AWS account only delivers to verified
+SES verifies every address, and a new AWS account only delivers to verified
 addresses until it leaves the sandbox.
 
 ## Contribute

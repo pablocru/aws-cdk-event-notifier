@@ -6,6 +6,7 @@ import {
   BucketEmailNotifier,
   type BucketEmailNotifierProps,
 } from "../src/lib/constructs/bucket-email-notifier.construct";
+import { INVALID_EMAIL_ADDRESSES } from "./email-addresses";
 
 const { Match } = assertions;
 
@@ -29,7 +30,7 @@ function synthesize(
   new BucketEmailNotifier(stack, "Notifier", {
     bucket,
     sender: "notifications@example.com",
-    recipient: "owner@example.com",
+    recipientList: ["owner@example.com"],
     ...props,
   });
 
@@ -73,26 +74,82 @@ function notificationConfigurations(template: assertions.Template) {
 }
 
 describe("BucketEmailNotifier", () => {
-  it("verifies the sender and the recipient when they differ", () => {
-    const template = synthesize();
+  it("verifies the sender and every recipient when they differ", () => {
+    const template = synthesize({
+      recipientList: ["owner@example.com", "second@example.com"],
+    });
 
-    template.resourceCountIs("AWS::SES::EmailIdentity", 2);
-    template.hasResourceProperties("AWS::SES::EmailIdentity", {
-      EmailIdentity: "notifications@example.com",
-    });
-    template.hasResourceProperties("AWS::SES::EmailIdentity", {
-      EmailIdentity: "owner@example.com",
-    });
+    template.resourceCountIs("AWS::SES::EmailIdentity", 3);
+    for (const address of [
+      "notifications@example.com",
+      "owner@example.com",
+      "second@example.com",
+    ]) {
+      template.hasResourceProperties("AWS::SES::EmailIdentity", {
+        EmailIdentity: address,
+      });
+    }
   });
 
-  it("verifies a single identity when the addresses match", () => {
+  it("verifies a single identity when every address matches the sender", () => {
     synthesize({
-      recipient: "notifications@example.com",
+      recipientList: ["notifications@example.com"],
     }).resourceCountIs("AWS::SES::EmailIdentity", 1);
   });
 
+  it("verifies two identities when the sender is also a recipient", () => {
+    synthesize({
+      recipientList: ["notifications@example.com", "owner@example.com"],
+    }).resourceCountIs("AWS::SES::EmailIdentity", 2);
+  });
+
+  it("rejects a recipient repeated next to itself", () => {
+    expect(() =>
+      synthesize({
+        recipientList: ["owner@example.com", "owner@example.com"],
+      }),
+    ).toThrow("recipientList[1] repeats recipientList[0]");
+  });
+
+  it("rejects a recipient repeated at the end", () => {
+    expect(() =>
+      synthesize({
+        recipientList: [
+          "owner@example.com",
+          "second@example.com",
+          "owner@example.com",
+        ],
+      }),
+    ).toThrow("recipientList[2] repeats recipientList[0]");
+  });
+
+  it("rejects a recipient repeated before another", () => {
+    expect(() =>
+      synthesize({
+        recipientList: [
+          "owner@example.com",
+          "second@example.com",
+          "second@example.com",
+        ],
+      }),
+    ).toThrow("recipientList[2] repeats recipientList[1]");
+  });
+
+  it("keeps the recipient identities stable when the list changes order", () => {
+    const ids = (recipientList: string[]) =>
+      Object.keys(
+        synthesize({ recipientList }).findResources("AWS::SES::EmailIdentity"),
+      ).sort();
+
+    expect(ids(["owner@example.com", "second@example.com"])).toEqual(
+      ids(["second@example.com", "owner@example.com"]),
+    );
+  });
+
   it("deploys one arm64 Node.js 24 function with the addresses and the template", () => {
-    const template = synthesize();
+    const template = synthesize({
+      recipientList: ["owner@example.com", "second@example.com"],
+    });
 
     expect(
       Object.keys(
@@ -107,7 +164,7 @@ describe("BucketEmailNotifier", () => {
       Environment: {
         Variables: Match.exact({
           NOTIFICATION_SENDER: "notifications@example.com",
-          NOTIFICATION_RECIPIENT: "owner@example.com",
+          NOTIFICATION_RECIPIENT_CSV: "owner@example.com,second@example.com",
           NOTIFICATION_TEMPLATE_NAME: TEMPLATE_NAME,
         }),
       },
@@ -149,26 +206,49 @@ describe("BucketEmailNotifier", () => {
     );
   });
 
-  it("allows sending the template only from the sender to the recipient", () => {
-    const statement = statementFor(synthesize(), "ses:SendTemplatedEmail");
+  it.each(INVALID_EMAIL_ADDRESSES)("rejects the sender %s", (sender) => {
+    expect(() => synthesize({ sender })).toThrow(
+      "sender must be a valid email address",
+    );
+  });
+
+  it.each(INVALID_EMAIL_ADDRESSES)("rejects the recipient %s", (recipient) => {
+    expect(() => synthesize({ recipientList: [recipient] })).toThrow(
+      "recipientList[0] must be a valid email address",
+    );
+  });
+
+  it("rejects an empty recipient list", () => {
+    expect(() => synthesize({ recipientList: [] })).toThrow(
+      "recipientList must be a list of email addresses",
+    );
+  });
+
+  it("allows sending the template only from the sender to the recipients", () => {
+    const statement = statementFor(
+      synthesize({
+        recipientList: ["owner@example.com", "second@example.com"],
+      }),
+      "ses:SendTemplatedEmail",
+    );
 
     expect(statement.Effect).toBe("Allow");
     expect(statement.Condition).toEqual({
       StringEquals: { "ses:FromAddress": "notifications@example.com" },
       "ForAllValues:StringEquals": {
-        "ses:Recipients": ["owner@example.com"],
+        "ses:Recipients": ["owner@example.com", "second@example.com"],
       },
       Null: { "ses:Recipients": "false" },
     });
 
     const arns = resourceArns(statement);
-    expect(arns).toHaveLength(3);
+    expect(arns).toHaveLength(4);
     expect(JSON.stringify(arns)).toContain(`template/${TEMPLATE_NAME}`);
   });
 
   it("allows sending from a single identity when the addresses match", () => {
     const statement = statementFor(
-      synthesize({ recipient: "notifications@example.com" }),
+      synthesize({ recipientList: ["notifications@example.com"] }),
       "ses:SendTemplatedEmail",
     );
 

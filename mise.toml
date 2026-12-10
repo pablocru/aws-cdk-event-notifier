@@ -23,7 +23,7 @@ env = { AWS_PROFILE = { required = true } }
 env = { AWS_PROFILE = { required = true }, BUCKET_NAME = { required = true } }
 
 [task_templates."aws:stack"]
-env = { AWS_PROFILE = { required = true }, NOTIFICATION_SENDER = { required = true }, NOTIFICATION_RECIPIENT = { required = true } }
+env = { AWS_PROFILE = { required = true }, NOTIFICATION_SENDER = { required = true }, NOTIFICATION_RECIPIENT_CSV = { required = true } }
 
 
 # --- Session ---
@@ -47,37 +47,39 @@ run = "pnpm exec cdk bootstrap"
 [tasks."cdk:diff"]
 extends = "aws:stack"
 description = "Compare the stack with the deployed one"
-run = 'pnpm exec cdk diff -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
+run = 'pnpm exec cdk diff -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipientCsv={{ env.NOTIFICATION_RECIPIENT_CSV | quote }}'
 
 [tasks."cdk:deploy"]
 extends = "aws:stack"
 description = "Deploy the event notifier stack"
-run = 'pnpm exec cdk deploy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
+run = 'pnpm exec cdk deploy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipientCsv={{ env.NOTIFICATION_RECIPIENT_CSV | quote }}'
 
 [tasks."cdk:destroy"]
 extends = "aws:stack"
 description = "Destroy the event notifier stack"
-run = 'pnpm exec cdk destroy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipient={{ env.NOTIFICATION_RECIPIENT | quote }}'
+run = 'pnpm exec cdk destroy -c notificationSender={{ env.NOTIFICATION_SENDER | quote }} -c notificationRecipientCsv={{ env.NOTIFICATION_RECIPIENT_CSV | quote }}'
 
 
 # --- SES ---
-[tasks."aws:ses:verified:address"]
-extends = "aws"
-description = "Assert that SES has verified one address"
-usage = 'arg "<address>"'
-run = 'test "$(aws ses get-identity-verification-attributes --identities {{ usage.address | quote }} --query "VerificationAttributes.*.VerificationStatus" --output text)" = "Success" || { echo "SES has not verified {{ usage.address | quote }}" >&2; exit 1; }'
-
 [tasks."aws:ses:verified"]
 extends = "aws:stack"
-description = "Assert that SES has verified the notification addresses"
-run = [
-  { task = "aws:ses:verified:address", args = [
-    "{{ env.NOTIFICATION_SENDER }}",
-  ] },
-  { task = "aws:ses:verified:address", args = [
-    "{{ env.NOTIFICATION_RECIPIENT }}",
-  ] },
-]
+description = "Assert that SES has verified every notification address"
+run = '''
+set -e
+set -f
+for address in $(printf '%s,%s' "$NOTIFICATION_SENDER" "$NOTIFICATION_RECIPIENT_CSV" | tr ',' ' '); do
+  status="$(
+    aws ses get-identity-verification-attributes \
+      --identities "$address" \
+      --query "VerificationAttributes.*.VerificationStatus" \
+      --output text
+  )"
+  test "$status" = "Success" || {
+    echo "SES has not verified $address" >&2
+    exit 1
+  }
+done
+'''
 
 
 # --- Bucket ---

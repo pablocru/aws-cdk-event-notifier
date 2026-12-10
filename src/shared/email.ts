@@ -32,3 +32,45 @@ export function assertEmailAddress(value: unknown, name: string): string {
 
   return value;
 }
+
+/**
+ * Validates a list of addresses received from outside the type system and
+ * names the entry that fails.
+ */
+export function assertEmailAddressList(value: unknown, name: string): string[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${name} must be a list of email addresses`);
+  }
+
+  const addresses: string[] = [];
+  const firstIndex = new Map<string, number>();
+  value.forEach((entry, index) => {
+    const currentAddressName = `${name}[${index}]`;
+    const address = assertEmailAddress(entry, currentAddressName);
+
+    const first = firstIndex.get(address);
+    if (first !== undefined) {
+      throw new Error(`${currentAddressName} repeats ${name}[${first}]`);
+    }
+    firstIndex.set(address, index);
+
+    addresses.push(address);
+  });
+
+  return addresses;
+}
+
+/**
+ * Parses the comma-separated list that the CDK context and the environment
+ * share. An address cannot contain a comma, so the format needs no quoting;
+ * a blank or repeated entry is a mistake and fails validation instead of
+ * vanishing.
+ */
+export function parseEmailAddressCsv(value: unknown, name: string): string[] {
+  const entries =
+    typeof value === "string"
+      ? value.split(",").map((entry) => entry.trim())
+      : [];
+
+  return assertEmailAddressList(entries, name);
+}

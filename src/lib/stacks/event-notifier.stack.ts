@@ -5,7 +5,7 @@ import { BucketEmailNotifier } from "../constructs/bucket-email-notifier.constru
 
 export interface EventNotifierStackProps extends cdk.StackProps {
   readonly sender: string;
-  readonly recipient: string;
+  readonly recipientList: string[];
 }
 
 export class EventNotifierStack extends cdk.Stack {
@@ -23,7 +23,7 @@ export class EventNotifierStack extends cdk.Stack {
     new BucketEmailNotifier(this, "EmailNotifier", {
       bucket,
       sender: props.sender,
-      recipient: props.recipient,
+      recipientList: props.recipientList,
     });
   }
 }

@@ -1,6 +1,6 @@
 [env]
 AWS_PROFILE = "your-profile"
-# The CDK tasks pass these two to the stack; SES verifies them on deploy.
-NOTIFICATION_SENDER = "you@example.com"
-NOTIFICATION_RECIPIENT = "you@example.com"
+# The CDK tasks pass these to the stack; SES verifies every address on deploy.
+NOTIFICATION_SENDER = "sender@example.com"
+NOTIFICATION_RECIPIENT_CSV = "you@example.com,another@example.com"
 # BUCKET_NAME is written by `mise run aws:bucket:resolve`

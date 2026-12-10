@@ -95,7 +95,7 @@
     "@aws-cdk/custom-resources:logApiResponseDataPropertyTrueDefault": false,
     "@aws-cdk/customresources:installLatestAwsSdkDefault": false,
     "@aws-cdk/s3-notifications:addS3TrustKeyPolicyForSnsSubscriptions": true,
-    "notificationRecipient": "notifications@example.com",
-    "notificationSender": "notifications@example.com"
+    "notificationRecipientCsv": "notification-sender@example.com,notification-recipient@example.com",
+    "notificationSender": "notification-sender@example.com"
   }
 }

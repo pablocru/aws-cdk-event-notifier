@@ -121,11 +121,17 @@ Two command surfaces, split by what they touch:
 
 ## Code
 
-- A comment explains why the code is what it is or cites the source of a rule
-  the reader cannot infer; anything that restates the code is deleted.
+- A comment (JSDoc included) explains why the code is what it is or cites the
+  source of a rule the reader cannot infer; anything that restates the code or a
+  rule that already lives in its container is deleted.
+- A function separates its steps so they read at a glance.
 - A construct owns what exists only for it, such as a template or a policy: no
   caller creates or assembles the ARNs of its internals. Extract a resource when
   a second consumer appears, not in anticipation of one.
+- A construct validates in a private `assertProps`, called right after
+  `super()`, the props whose type does not guarantee their content, such as an
+  address or a name, and destructures the result; a prop the stack builds, such
+  as a bucket, needs no assertion.
 
 ## Git
 
