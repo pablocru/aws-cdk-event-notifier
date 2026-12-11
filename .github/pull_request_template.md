@@ -15,8 +15,9 @@ Write `## Why` as prose, not as a list of commits.
 
 ## How verified
 
-<!-- Commands run and any manual/visual verification; the checks in
-lefthook.yml must pass. -->
+<!-- Commands run and any manual/visual verification, including the real E2E
+result through the mise pipelines for changes that can affect the deployment;
+the checks in lefthook.yml must pass. -->
 
 ## Risk to infrastructure
 

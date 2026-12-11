@@ -166,6 +166,11 @@ Two command surfaces, split by what they touch:
 - State in the body only what the diff, the checks and the developer state.
   Never invent a motivation, a verification or an impact; if the reason for the
   change is not explicit, ask before writing it.
+- A PR that can affect the deployed system records in `## How verified` the real
+  E2E run through the `mise` pipelines, performed by the developer, and what it
+  exercised; local checks and a synth do not replace it. A change that cannot
+  affect the deployment says so explicitly. The agent cannot observe that run,
+  so it asks for the result and records the developer's report.
 - Write the body to a file outside the repository and pass it with
   `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
   GitHub reflows the text, and the body starts at `## Why`, not at a top-level
