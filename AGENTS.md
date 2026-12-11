@@ -53,7 +53,8 @@ English, and only the chat with the developer may be in Spanish.
   truth for what "done" means locally.
 - `.github/workflows/quality-gate.yml`: the CI gate, which runs those scripts
   plus a synth.
-- `.github/pull_request_template.md`: the required pull request sections.
+- `.github/pull_request_template.md`: the required pull request sections and the
+  rules the author follows when opening the pull request.
 - Code and tests: how the stack is built and the proof that it holds.
 
 ## Approval
@@ -166,19 +167,14 @@ Two command surfaces, split by what they touch:
 - State in the body only what the diff, the checks and the developer state.
   Never invent a motivation, a verification or an impact; if the reason for the
   change is not explicit, ask before writing it.
-- A PR that can affect the deployed system records in `## How verified` the real
-  E2E run through the `mise` pipelines, performed by the developer, and what it
-  exercised; local checks and a synth do not replace it. A change that cannot
-  affect the deployment says so explicitly. The agent cannot observe that run,
-  so it asks for the result and records the developer's report.
+- The agent cannot observe the E2E outcome, so it asks the developer and records
+  the report rather than presenting it as its own.
 - Write the body to a file outside the repository and pass it with
   `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
   GitHub reflows the text, and the body starts at `## Why`, not at a top-level
   heading.
-- The PR title is the only message that lands on `main`: GitHub uses it as the
-  squash subject, appends the `(#<number>)` reference and the merge commit body
-  stays empty. CI validates the title with `commit-sentinel`; decide it before
-  opening the PR.
+- CI validates the PR title with `commit-sentinel`; decide it before opening the
+  PR.
 - A commit message and a PR body are prose, unwrapped: the line-length rule
   covers only Markdown files stored in the repository.
 
