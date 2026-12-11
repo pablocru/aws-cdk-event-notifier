@@ -163,6 +163,9 @@ Two command surfaces, split by what they touch:
   with every section filled in. Never replace it with a free-form summary.
 - In the body, describe the change, not its author: no first person and no
   reference to the developer or an agent.
+- State in the body only what the diff, the checks and the developer state.
+  Never invent a motivation, a verification or an impact; if the reason for the
+  change is not explicit, ask before writing it.
 - Write the body to a file outside the repository and pass it with
   `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
   GitHub reflows the text, and the body starts at `## Why`, not at a top-level
