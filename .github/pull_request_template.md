@@ -2,8 +2,8 @@
 Write pull requests in English.
 Describe the final diff against main, not the intermediate steps that were
 later changed.
-The PR title becomes the squash commit subject, and the `## Why` section
-becomes its body: write it as prose, not as a list of commits.
+The PR title becomes the squash commit subject and the merge commit body stays
+empty. Write `## Why` as prose for the reviewer, not as a list of commits.
 -->
 
 ## Why
@@ -16,8 +16,9 @@ becomes its body: write it as prose, not as a list of commits.
 
 ## How verified
 
-<!-- Commands run and any manual/visual verification; the checks in
-lefthook.yml must pass. -->
+<!-- Commands run and any manual/visual verification, including the real E2E
+result through the mise pipelines for changes that can affect the deployment; a
+change that cannot affect it says so. The checks in lefthook.yml must pass. -->
 
 ## Risk to infrastructure
 

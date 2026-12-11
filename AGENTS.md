@@ -53,7 +53,8 @@ English, and only the chat with the developer may be in Spanish.
   truth for what "done" means locally.
 - `.github/workflows/quality-gate.yml`: the CI gate, which runs those scripts
   plus a synth.
-- `.github/pull_request_template.md`: the required pull request sections.
+- `.github/pull_request_template.md`: the required pull request sections and the
+  rules the author follows when opening the pull request.
 - Code and tests: how the stack is built and the proof that it holds.
 
 ## Approval
@@ -163,19 +164,17 @@ Two command surfaces, split by what they touch:
   with every section filled in. Never replace it with a free-form summary.
 - In the body, describe the change, not its author: no first person and no
   reference to the developer or an agent.
+- State in the body only what the diff, the checks and the developer state.
+  Never invent a motivation, a verification or an impact; if the reason for the
+  change is not explicit, ask before writing it.
+- The agent cannot observe the E2E outcome, so it asks the developer and records
+  the report rather than presenting it as its own.
 - Write the body to a file outside the repository and pass it with
   `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
   GitHub reflows the text, and the body starts at `## Why`, not at a top-level
   heading.
-- The PR title is the commit that lands on `main`, so it follows the same
-  message rules; CI runs `commit-sentinel` on it. Decide it before opening the
+- CI validates the PR title with `commit-sentinel`; decide it before opening the
   PR.
-- `main` squashes: the subject is the PR title plus the `(#<number>)` reference
-  GitHub appends, and the body is the PR's `## Why` in prose without the
-  heading. Keep `## Why` to a few sentences: it is the commit body, so it states
-  the problem and why it matters and nothing else. If you prepare a
-  `gh pr merge`, keep the reference and make sure the subject passes
-  `commit-sentinel`.
 - A commit message and a PR body are prose, unwrapped: the line-length rule
   covers only Markdown files stored in the repository.
 
@@ -183,6 +182,11 @@ Two command surfaces, split by what they touch:
 
 - The repository and CI logs are public: never commit, print or log secrets,
   credentials or identifying data such as account ids, emails or public IPs.
+- Treat every value as untrusted unless it is hardcoded or configured in the
+  repository, and secure it following the
+  [GitHub Actions secure use reference](https://docs.github.com/en/actions/reference/security/secure-use):
+  an untrusted value reaches `run` through an environment variable, never
+  interpolated into the script.
 - `mise.local.toml` and `cdk.out` are local artifacts; keep them out of Git.
 
 ## Read the construct library docs before writing code
