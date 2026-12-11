@@ -179,6 +179,25 @@ describe("createHandler", () => {
     });
   });
 
+  it("escapes an anchor key in the HTML part", async () => {
+    const { send, sesClient } = fakeSes();
+    const anchor =
+      '<a href="https://github.com/pablocru/aws-cdk-event-notifier">GitHub repository</a>';
+
+    await createHandler(
+      sesClient,
+      config,
+    )(event(s3Record({}, { key: encodeURIComponent(anchor) })));
+
+    expect(templateData(send.mock.calls[0][0])).toMatchObject({
+      object: {
+        key: anchor,
+        keyHtml:
+          "&lt;a href=&quot;https://github.com/pablocru/aws-cdk-event-notifier&quot;&gt;GitHub repository&lt;/a&gt;",
+      },
+    });
+  });
+
   it("replaces control characters in the key", async () => {
     const { send, sesClient } = fakeSes();
 
