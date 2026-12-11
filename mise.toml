@@ -3,11 +3,6 @@ pin = true
 # Read versions from devEngines.runtime and devEngines.packageManager
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 
-[vars]
-# The upload and the delete must name the same object; a mismatch fails the
-# delete with NoSuchKey instead of passing silently.
-test_object_key = "hello.txt"
-
 [tools]
 aws-cli = "2.42.4"
 
@@ -106,19 +101,19 @@ echo "BUCKET_NAME=$name"
 [tasks."aws:bucket:ls"]
 extends = "aws:bucket"
 description = "List the objects in the bucket"
-run = "aws s3 ls s3://{{ env.BUCKET_NAME | quote }}"
+run = "aws s3 ls --recursive s3://{{ env.BUCKET_NAME | quote }}"
 
 [tasks."aws:bucket:put"]
 extends = "aws:bucket"
-description = "Upload a test object to the bucket"
-depends = ["aws:ses:verified"]
-run = 'echo "hello from mise" | aws s3 cp - s3://{{ env.BUCKET_NAME | quote }}/{{ vars.test_object_key | quote }}'
+description = "Upload the object with the given key"
+usage = 'arg "<key>"'
+run = 'echo "hello from mise" | aws s3 cp - s3://{{ env.BUCKET_NAME | quote }}/{{ usage.key | quote }}'
 
 [tasks."aws:bucket:rm"]
 extends = "aws:bucket"
-description = "Delete the test object from the bucket"
-depends = ["aws:ses:verified"]
-run = "aws s3 rm s3://{{ env.BUCKET_NAME | quote }}/{{ vars.test_object_key | quote }}"
+description = "Delete the object with the given key"
+usage = 'arg "<key>"'
+run = "aws s3 rm s3://{{ env.BUCKET_NAME | quote }}/{{ usage.key | quote }}"
 
 
 # --- Pipelines ---
@@ -131,10 +126,15 @@ run = [
 ]
 
 [tasks."pipeline:bucket"]
-description = "Exercise the email notifications with a created and a removed object"
+description = "Exercise the email notifications with the given object key"
+usage = 'arg "<key>" default="hello.txt"'
 run = [
   { task = "aws:ses:verified" },
-  { task = "aws:bucket:put" },
+  { task = "aws:bucket:put", args = [
+    "{{ usage.key }}",
+  ] },
   { task = "aws:bucket:ls" },
-  { task = "aws:bucket:rm" },
+  { task = "aws:bucket:rm", args = [
+    "{{ usage.key }}",
+  ] },
 ]

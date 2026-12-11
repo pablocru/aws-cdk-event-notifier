@@ -31,10 +31,14 @@ mise run cdk:destroy
 
 `pipeline:deploy` deploys the stack and asks SES to verify every address, so
 open all the verification emails before the test. `pipeline:bucket` is the
-manual end-to-end test of the notification: the emails it produces are the
-verdict. `cdk:destroy` removes the stack and its objects. `mise tasks` lists
-every task and its purpose: the pipelines compose them, so a single task assumes
-the preconditions of its pipeline.
+manual end-to-end test of the notification: it uploads and removes an object,
+and the emails it produces are the verdict. It accepts an optional object key,
+so a key that looks like HTML checks that the email shows it as text and never
+renders it as HTML; a mail client may autolink a URL it finds in that text,
+which is the client reading plain text, not the template. `cdk:destroy` removes
+the stack and its objects. `mise tasks` lists every task and its purpose: the
+pipelines compose them, so a single task assumes the preconditions of its
+pipeline.
 
 ## Notifications
 
