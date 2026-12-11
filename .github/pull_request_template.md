@@ -2,8 +2,7 @@
 Write pull requests in English.
 Describe the final diff against main, not the intermediate steps that were
 later changed.
-The PR title becomes the squash commit subject, and the `## Why` section
-becomes its body: write it as prose, not as a list of commits.
+Write `## Why` as prose, not as a list of commits.
 -->
 
 ## Why

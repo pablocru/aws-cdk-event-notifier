@@ -170,15 +170,10 @@ Two command surfaces, split by what they touch:
   `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
   GitHub reflows the text, and the body starts at `## Why`, not at a top-level
   heading.
-- The PR title is the commit that lands on `main`, so it follows the same
-  message rules; CI runs `commit-sentinel` on it. Decide it before opening the
-  PR.
-- `main` squashes: the subject is the PR title plus the `(#<number>)` reference
-  GitHub appends, and the body is the PR's `## Why` in prose without the
-  heading. Keep `## Why` to a few sentences: it is the commit body, so it states
-  the problem and why it matters and nothing else. If you prepare a
-  `gh pr merge`, keep the reference and make sure the subject passes
-  `commit-sentinel`.
+- The PR title is the only message that lands on `main`: GitHub uses it as the
+  squash subject, appends the `(#<number>)` reference and the merge commit body
+  stays empty. CI validates the title with `commit-sentinel`; decide it before
+  opening the PR.
 - A commit message and a PR body are prose, unwrapped: the line-length rule
   covers only Markdown files stored in the repository.
 
