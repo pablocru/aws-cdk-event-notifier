@@ -186,6 +186,11 @@ Two command surfaces, split by what they touch:
 
 - The repository and CI logs are public: never commit, print or log secrets,
   credentials or identifying data such as account ids, emails or public IPs.
+- Treat every value as untrusted unless it is hardcoded or configured in the
+  repository, and secure it following the
+  [GitHub Actions secure use reference](https://docs.github.com/en/actions/reference/security/secure-use):
+  an untrusted value reaches `run` through an environment variable, never
+  interpolated into the script.
 - `mise.local.toml` and `cdk.out` are local artifacts; keep them out of Git.
 
 ## Read the construct library docs before writing code

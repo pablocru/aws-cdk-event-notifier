@@ -27,7 +27,9 @@ jobs:
 
       - name: Commit messages (PR)
         if: github.event_name == 'pull_request'
-        run: pnpm commit:lint --message "${{ github.event.pull_request.title }}"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: pnpm commit:lint --message "$PR_TITLE"
 
       - name: Biome
         run: pnpm quality:check:biome
