@@ -2,6 +2,10 @@
   "name": "aws-cdk-event-notifier",
   "version": "0.0.1",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pablocru/aws-cdk-event-notifier.git"
+  },
   "devEngines": {
     "runtime": {
       "name": "node",
