@@ -1,7 +1,7 @@
 import { type SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
 import type { S3Event, S3EventRecord } from "aws-lambda";
-import { assertEmailAddress, parseEmailAddressCsv } from "../shared/email";
-import { assertTemplateName } from "../shared/ses";
+import { parseEmailAddress, parseEmailAddressCsv } from "../shared/email";
+import { parseTemplateName } from "../shared/ses";
 
 interface NotificationConfig {
   readonly sender: string;
@@ -26,12 +26,12 @@ interface TemplateData {
 
 export function loadConfig(env: NodeJS.ProcessEnv): NotificationConfig {
   return {
-    sender: assertEmailAddress(env.NOTIFICATION_SENDER, "NOTIFICATION_SENDER"),
+    sender: parseEmailAddress(env.NOTIFICATION_SENDER, "NOTIFICATION_SENDER"),
     recipientList: parseEmailAddressCsv(
       env.NOTIFICATION_RECIPIENT_CSV,
       "NOTIFICATION_RECIPIENT_CSV",
     ),
-    templateName: assertTemplateName(
+    templateName: parseTemplateName(
       env.NOTIFICATION_TEMPLATE_NAME,
       "NOTIFICATION_TEMPLATE_NAME",
     ),

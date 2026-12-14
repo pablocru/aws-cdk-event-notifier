@@ -12,8 +12,8 @@ import {
   aws_ses as ses,
 } from "aws-cdk-lib";
 import { Construct } from "constructs";
-import { assertEmailAddress, assertEmailAddressList } from "../../shared/email";
-import { assertTemplateName } from "../../shared/ses";
+import { parseEmailAddress, parseEmailAddressList } from "../../shared/email";
+import { parseTemplateName } from "../../shared/ses";
 
 export interface BucketEmailNotifierProps {
   readonly bucket: s3.IBucket;
@@ -38,9 +38,9 @@ export class BucketEmailNotifier extends Construct {
   constructor(scope: Construct, id: string, props: BucketEmailNotifierProps) {
     super(scope, id);
 
-    const { bucket, sender, recipientList } = this.assertProps(props);
+    const { bucket, sender, recipientList } = this.parseProps(props);
 
-    const templateName = assertTemplateName(
+    const templateName = parseTemplateName(
       `${Stack.of(this).stackName}-bucket-events`,
       "templateName",
     );
@@ -134,13 +134,13 @@ export class BucketEmailNotifier extends Construct {
     }
   }
 
-  private assertProps(
+  private parseProps(
     props: BucketEmailNotifierProps,
   ): BucketEmailNotifierProps {
     return {
       ...props,
-      sender: assertEmailAddress(props.sender, "sender"),
-      recipientList: assertEmailAddressList(
+      sender: parseEmailAddress(props.sender, "sender"),
+      recipientList: parseEmailAddressList(
         props.recipientList,
         "recipientList",
       ),

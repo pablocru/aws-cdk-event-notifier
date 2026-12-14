@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  assertEmailAddress,
-  assertEmailAddressList,
   isEmailAddress,
+  parseEmailAddress,
   parseEmailAddressCsv,
+  parseEmailAddressList,
 } from "../src/shared/email";
 import {
   INVALID_EMAIL_ADDRESSES,
@@ -24,25 +24,25 @@ describe("isEmailAddress", () => {
   );
 });
 
-describe("assertEmailAddress", () => {
+describe("parseEmailAddress", () => {
   it.each(VALID_EMAIL_ADDRESSES)("returns %s", (value) => {
-    expect(assertEmailAddress(value, "sender")).toBe(value);
+    expect(parseEmailAddress(value, "sender")).toBe(value);
   });
 
   it.each([...INVALID_EMAIL_ADDRESSES, ...NON_STRING_EMAIL_ADDRESSES])(
     "rejects %s",
     (value) => {
-      expect(() => assertEmailAddress(value, "sender")).toThrow(
+      expect(() => parseEmailAddress(value, "sender")).toThrow(
         "sender must be a valid email address",
       );
     },
   );
 });
 
-describe("assertEmailAddressList", () => {
+describe("parseEmailAddressList", () => {
   it("returns the addresses", () => {
     expect(
-      assertEmailAddressList(VALID_EMAIL_ADDRESSES, "recipientList"),
+      parseEmailAddressList(VALID_EMAIL_ADDRESSES, "recipientList"),
     ).toEqual(VALID_EMAIL_ADDRESSES);
   });
 
@@ -50,7 +50,7 @@ describe("assertEmailAddressList", () => {
     const [first, second] = VALID_EMAIL_ADDRESSES;
 
     expect(() =>
-      assertEmailAddressList([first, second, first], "recipientList"),
+      parseEmailAddressList([first, second, first], "recipientList"),
     ).toThrow("recipientList[2] repeats recipientList[0]");
   });
 
@@ -58,7 +58,7 @@ describe("assertEmailAddressList", () => {
     const [first] = VALID_EMAIL_ADDRESSES;
 
     expect(() =>
-      assertEmailAddressList([first, first, "user"], "recipientList"),
+      parseEmailAddressList([first, first, "user"], "recipientList"),
     ).toThrow("recipientList[1] repeats recipientList[0]");
   });
 
@@ -66,18 +66,18 @@ describe("assertEmailAddressList", () => {
     const [first] = VALID_EMAIL_ADDRESSES;
 
     expect(() =>
-      assertEmailAddressList(["user", first, first], "recipientList"),
+      parseEmailAddressList(["user", first, first], "recipientList"),
     ).toThrow("recipientList[0] must be a valid email address");
   });
 
   it.each(INVALID_EMAIL_ADDRESSES)("rejects %s", (value) => {
-    expect(() => assertEmailAddressList([value], "recipientList")).toThrow(
+    expect(() => parseEmailAddressList([value], "recipientList")).toThrow(
       "recipientList[0] must be a valid email address",
     );
   });
 
   it("rejects an empty list", () => {
-    expect(() => assertEmailAddressList([], "recipientList")).toThrow(
+    expect(() => parseEmailAddressList([], "recipientList")).toThrow(
       "recipientList must be a list of email addresses",
     );
   });
@@ -85,7 +85,7 @@ describe("assertEmailAddressList", () => {
   it.each(["owner@example.com", ...NON_STRING_EMAIL_ADDRESSES])(
     "rejects %s as a list",
     (value) => {
-      expect(() => assertEmailAddressList(value, "recipientList")).toThrow(
+      expect(() => parseEmailAddressList(value, "recipientList")).toThrow(
         "recipientList must be a list of email addresses",
       );
     },

@@ -49,6 +49,19 @@ text part. The function cannot send any other email.
 SES verifies every address, and a new AWS account only delivers to verified
 addresses until it leaves the sandbox.
 
+## Tags
+
+The app tags every taggable resource with the cost center, the environment and
+the repository it comes from. The standard and the format of each value live in
+[AGENTS.md](AGENTS.md#tagging).
+
+To use them in Cost Explorer, activate them as user-defined cost allocation tags
+in the Billing and Cost Management console. AWS can take up to 24 hours to show
+them.
+
+The `environment` CDK context key defaults to `dev` in `cdk.json`; override it
+per deployment with `-c environment=prod`.
+
 ## Contribute
 
 If you notice any mistakes or have suggestions, I’m all ears! I appreciate any
