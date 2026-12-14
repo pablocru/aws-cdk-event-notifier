@@ -21,12 +21,14 @@ English, and only the chat with the developer may be in Spanish.
 ## Layers
 
 - `src/bin/` is the composition root. `app.ts` is the single entry point: it
-  instantiates the app, takes each stack's group from the config by
-  destructuring, and instantiates every stack with the props it needs.
+  creates the app, takes each stack's group and the tag configuration from the
+  config by destructuring, applies the tags and instantiates every stack with
+  the props it needs.
 - `src/lib/` holds the synth-time code. `config.ts` is the only place allowed to
   read the CDK context, or the environment if that becomes necessary; it
-  validates and parses those values into one typed object per stack. The
-  directory names the layer, so its files do not repeat the project name.
+  validates and parses those values into one typed object per stack and the tag
+  configuration. `tagging.ts` builds the tag map and applies it to the `App`.
+  The directory names the layer, so its files do not repeat the project name.
 - `src/lib/stacks/` holds one stack per `<kebab-case-name>.stack.ts`. A stack
   declares its own props interface extending `StackProps`, takes from props
   everything it needs, and decides where each construct prop comes from.
@@ -150,6 +152,21 @@ named after what the function does:
 
 Prefer the parser when the caller needs the value, the guard when it branches on
 the answer, and the assertion only when narrowing in place is the whole job.
+
+## Tagging
+
+Every taggable resource carries the organization's tags, because the app applies
+them once and no stack or construct declares its own:
+
+- `CostCenter`, `cc-<package-name>-<environment>`: filters the cost by product
+  and environment.
+- `Environment`, `dev` or `prod`: identifies a test resource from a production
+  one.
+- `Repository`, the canonical `host/owner/name` slug of the package metadata:
+  points from the resource to its source code.
+
+Keys are PascalCase and values lower-kebab-case, except `Repository`, whose
+value keeps the canonical slug.
 
 ## Git
 
