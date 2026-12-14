@@ -1,6 +1,6 @@
 import * as cdk from "aws-cdk-lib/core";
+import { loadConfig } from "../lib/config";
 import { EventNotifierStack } from "../lib/stacks/event-notifier.stack";
-import { loadConfig } from "./config";
 
 const app = new cdk.App();
 const { emailNotify } = loadConfig(app);

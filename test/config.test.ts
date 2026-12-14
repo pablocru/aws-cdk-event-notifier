@@ -1,6 +1,6 @@
 import * as cdk from "aws-cdk-lib/core";
 import { describe, expect, it } from "vitest";
-import { loadConfig } from "../src/bin/config";
+import { loadConfig } from "../src/lib/config";
 import {
   INVALID_EMAIL_ADDRESSES,
   VALID_EMAIL_ADDRESSES,

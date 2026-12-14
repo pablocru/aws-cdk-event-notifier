@@ -23,9 +23,9 @@ English, and only the chat with the developer may be in Spanish.
 - `src/bin/` is the composition root. `app.ts` is the single entry point: it
   instantiates the app, takes each stack's group from the config by
   destructuring, and instantiates every stack with the props it needs.
-  `config.ts` is the only place allowed to read the CDK context, or the
-  environment if that becomes necessary; it validates and parses those values
-  into one typed object per stack, and per tag group when they exist. The
+- `src/lib/` holds the synth-time code. `config.ts` is the only place allowed to
+  read the CDK context, or the environment if that becomes necessary; it
+  validates and parses those values into one typed object per stack. The
   directory names the layer, so its files do not repeat the project name.
 - `src/lib/stacks/` holds one stack per `<kebab-case-name>.stack.ts`. A stack
   declares its own props interface extending `StackProps`, takes from props
