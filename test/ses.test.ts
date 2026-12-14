@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertTemplateName, isTemplateName } from "../src/shared/ses";
+import { isTemplateName, parseTemplateName } from "../src/shared/ses";
 
 describe("isTemplateName", () => {
   it.each([
@@ -24,16 +24,16 @@ describe("isTemplateName", () => {
   });
 });
 
-describe("assertTemplateName", () => {
+describe("parseTemplateName", () => {
   it("returns a valid name", () => {
-    expect(assertTemplateName("My_Template-01", "templateName")).toBe(
+    expect(parseTemplateName("My_Template-01", "templateName")).toBe(
       "My_Template-01",
     );
   });
 
   it("names the value in the error", () => {
     expect(() =>
-      assertTemplateName("not a name", "NOTIFICATION_TEMPLATE_NAME"),
+      parseTemplateName("not a name", "NOTIFICATION_TEMPLATE_NAME"),
     ).toThrow("NOTIFICATION_TEMPLATE_NAME must be a valid SES template name");
   });
 });

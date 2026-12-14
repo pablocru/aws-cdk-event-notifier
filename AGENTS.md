@@ -129,10 +129,27 @@ Two command surfaces, split by what they touch:
 - A construct owns what exists only for it, such as a template or a policy: no
   caller creates or assembles the ARNs of its internals. Extract a resource when
   a second consumer appears, not in anticipation of one.
-- A construct validates in a private `assertProps`, called right after
-  `super()`, the props whose type does not guarantee their content, such as an
-  address or a name, and destructures the result; a prop the stack builds, such
-  as a bucket, needs no assertion.
+- A construct validates in a private `parseProps`, called right after `super()`,
+  the props whose type does not guarantee their content, such as an address or a
+  name, and destructures the result; a prop the stack builds, such as a bucket,
+  needs no validation.
+
+## Validation
+
+A value that enters from outside the type system, such as the CDK context, an
+environment variable or a construct prop, passes through one of three levels,
+named after what the function does:
+
+- A type guard, `is<Type>(value: unknown): value is <Type>`, answers a question,
+  returns a boolean and never throws.
+- An assertion function,
+  `assert<Type>(value: unknown): asserts value is <Type>`, throws and narrows
+  the caller's variable in place; it returns nothing.
+- A parser, `parse<Type>(value: unknown): <Type>`, throws and returns the
+  validated value, so the caller consumes it in an expression.
+
+Prefer the parser when the caller needs the value, the guard when it branches on
+the answer, and the assertion only when narrowing in place is the whole job.
 
 ## Git
 

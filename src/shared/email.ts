@@ -25,7 +25,7 @@ export function isEmailAddress(value: unknown): value is string {
   );
 }
 
-export function assertEmailAddress(value: unknown, name: string): string {
+export function parseEmailAddress(value: unknown, name: string): string {
   if (!isEmailAddress(value)) {
     throw new Error(`${name} must be a valid email address`);
   }
@@ -37,7 +37,7 @@ export function assertEmailAddress(value: unknown, name: string): string {
  * Validates a list of addresses received from outside the type system and
  * names the entry that fails.
  */
-export function assertEmailAddressList(value: unknown, name: string): string[] {
+export function parseEmailAddressList(value: unknown, name: string): string[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error(`${name} must be a list of email addresses`);
   }
@@ -46,7 +46,7 @@ export function assertEmailAddressList(value: unknown, name: string): string[] {
   const firstIndex = new Map<string, number>();
   value.forEach((entry, index) => {
     const currentAddressName = `${name}[${index}]`;
-    const address = assertEmailAddress(entry, currentAddressName);
+    const address = parseEmailAddress(entry, currentAddressName);
 
     const first = firstIndex.get(address);
     if (first !== undefined) {
@@ -72,5 +72,5 @@ export function parseEmailAddressCsv(value: unknown, name: string): string[] {
       ? value.split(",").map((entry) => entry.trim())
       : [];
 
-  return assertEmailAddressList(entries, name);
+  return parseEmailAddressList(entries, name);
 }

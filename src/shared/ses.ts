@@ -8,7 +8,7 @@ export function isTemplateName(value: unknown): value is string {
   return typeof value === "string" && TEMPLATE_NAME_PATTERN.test(value);
 }
 
-export function assertTemplateName(value: unknown, name: string): string {
+export function parseTemplateName(value: unknown, name: string): string {
   if (!isTemplateName(value)) {
     throw new Error(`${name} must be a valid SES template name`);
   }
