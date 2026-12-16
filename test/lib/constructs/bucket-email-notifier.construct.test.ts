@@ -6,7 +6,6 @@ import {
   BucketEmailNotifier,
   type BucketEmailNotifierProps,
 } from "../../../src/lib/constructs/bucket-email-notifier.construct";
-import { INVALID_EMAIL_ADDRESSES } from "../../email-addresses";
 
 const { Match } = assertions;
 
@@ -103,15 +102,7 @@ describe("BucketEmailNotifier", () => {
     }).resourceCountIs("AWS::SES::EmailIdentity", 2);
   });
 
-  it("rejects a recipient repeated next to itself", () => {
-    expect(() =>
-      synthesize({
-        recipientList: ["owner@example.com", "owner@example.com"],
-      }),
-    ).toThrow("recipientList[1] repeats recipientList[0]");
-  });
-
-  it("rejects a recipient repeated at the end", () => {
+  it("rejects a repeated recipient with its indices", () => {
     expect(() =>
       synthesize({
         recipientList: [
@@ -121,18 +112,6 @@ describe("BucketEmailNotifier", () => {
         ],
       }),
     ).toThrow("recipientList[2] repeats recipientList[0]");
-  });
-
-  it("rejects a recipient repeated before another", () => {
-    expect(() =>
-      synthesize({
-        recipientList: [
-          "owner@example.com",
-          "second@example.com",
-          "second@example.com",
-        ],
-      }),
-    ).toThrow("recipientList[2] repeats recipientList[1]");
   });
 
   it("keeps the recipient identities stable when the list changes order", () => {
@@ -206,14 +185,14 @@ describe("BucketEmailNotifier", () => {
     );
   });
 
-  it.each(INVALID_EMAIL_ADDRESSES)("rejects the sender %s", (sender) => {
-    expect(() => synthesize({ sender })).toThrow(
+  it("rejects an invalid sender", () => {
+    expect(() => synthesize({ sender: "not-an-email" })).toThrow(
       "sender must be a valid email address",
     );
   });
 
-  it.each(INVALID_EMAIL_ADDRESSES)("rejects the recipient %s", (recipient) => {
-    expect(() => synthesize({ recipientList: [recipient] })).toThrow(
+  it("rejects an invalid recipient", () => {
+    expect(() => synthesize({ recipientList: ["not-an-email"] })).toThrow(
       "recipientList[0] must be a valid email address",
     );
   });

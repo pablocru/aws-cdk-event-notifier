@@ -1,33 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { isTemplateName, parseTemplateName } from "../../src/shared/ses";
+import { parseTemplateName } from "../../src/shared/ses";
 
-describe("isTemplateName", () => {
-  it.each([
-    "a",
-    "EventNotifierStack-bucket-events",
-    "My_Template-01",
-    "a".repeat(64),
-  ])("accepts %s", (value) => {
-    expect(isTemplateName(value)).toBe(true);
-  });
+const VALID_TEMPLATE_NAMES = [
+  "a",
+  "EventNotifierStack-bucket-events",
+  "My_Template-01",
+  "a".repeat(64),
+];
 
-  it.each(["", "two words", "dot.name", "slash/name", "ñ", "a".repeat(65)])(
-    "rejects %s",
-    (value) => {
-      expect(isTemplateName(value)).toBe(false);
-    },
-  );
-
-  it("rejects values that are not strings", () => {
-    expect(isTemplateName(undefined)).toBe(false);
-    expect(isTemplateName(42)).toBe(false);
-  });
-});
+const INVALID_TEMPLATE_NAMES = [
+  "",
+  "two words",
+  "dot.name",
+  "slash/name",
+  "ñ",
+  "a".repeat(65),
+  undefined,
+  42,
+];
 
 describe("parseTemplateName", () => {
-  it("returns a valid name", () => {
-    expect(parseTemplateName("My_Template-01", "templateName")).toBe(
-      "My_Template-01",
+  it.each(VALID_TEMPLATE_NAMES)("returns %s", (value) => {
+    expect(parseTemplateName(value, "templateName")).toBe(value);
+  });
+
+  it.each(INVALID_TEMPLATE_NAMES)("rejects %s", (value) => {
+    expect(() => parseTemplateName(value, "templateName")).toThrow(
+      "templateName must be a valid SES template name",
     );
   });
 

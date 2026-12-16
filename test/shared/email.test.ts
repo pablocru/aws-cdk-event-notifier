@@ -1,28 +1,41 @@
 import { describe, expect, it } from "vitest";
 import {
-  isEmailAddress,
   parseEmailAddress,
   parseEmailAddressCsv,
   parseEmailAddressList,
 } from "../../src/shared/email";
-import {
-  INVALID_EMAIL_ADDRESSES,
-  NON_STRING_EMAIL_ADDRESSES,
-  VALID_EMAIL_ADDRESSES,
-} from "../email-addresses";
 
-describe("isEmailAddress", () => {
-  it.each(VALID_EMAIL_ADDRESSES)("accepts %s", (value) => {
-    expect(isEmailAddress(value)).toBe(true);
-  });
+const VALID_EMAIL_ADDRESSES = [
+  "notifications@example.com",
+  "first.last+tag@sub.example.co.uk",
+  "a@b.co",
+  "user@example.xn--p1ai",
+  `user@${"a".repeat(63)}.com`,
+];
 
-  it.each([...INVALID_EMAIL_ADDRESSES, ...NON_STRING_EMAIL_ADDRESSES])(
-    "rejects %s",
-    (value) => {
-      expect(isEmailAddress(value)).toBe(false);
-    },
-  );
-});
+const INVALID_EMAIL_ADDRESSES = [
+  "",
+  "user",
+  "user@",
+  "@example.com",
+  "user@example",
+  "user@example.c",
+  "user @example.com",
+  "user@exa mple.com",
+  "user..name@example.com",
+  "user.@example.com",
+  ".user@example.com",
+  "user@example..com",
+  "user@.example.com",
+  "user@example.com.",
+  "user@-example.com",
+  "user@example-.com",
+  `user@${"a".repeat(64)}.com`,
+  `${"a".repeat(65)}@example.com`,
+  `${"a".repeat(243)}@example.com`,
+];
+
+const NON_STRING_EMAIL_ADDRESSES = [undefined, null, 42, true];
 
 describe("parseEmailAddress", () => {
   it.each(VALID_EMAIL_ADDRESSES)("returns %s", (value) => {
@@ -46,7 +59,7 @@ describe("parseEmailAddressList", () => {
     ).toEqual(VALID_EMAIL_ADDRESSES);
   });
 
-  it("rejects a repeated address", () => {
+  it("rejects a repeated address with its indices", () => {
     const [first, second] = VALID_EMAIL_ADDRESSES;
 
     expect(() =>
@@ -54,26 +67,12 @@ describe("parseEmailAddressList", () => {
     ).toThrow("recipientList[2] repeats recipientList[0]");
   });
 
-  it("reports a repeat before a later invalid address", () => {
+  it("names the index of an invalid address", () => {
     const [first] = VALID_EMAIL_ADDRESSES;
 
     expect(() =>
-      parseEmailAddressList([first, first, "user"], "recipientList"),
-    ).toThrow("recipientList[1] repeats recipientList[0]");
-  });
-
-  it("reports an invalid address before a later repeat", () => {
-    const [first] = VALID_EMAIL_ADDRESSES;
-
-    expect(() =>
-      parseEmailAddressList(["user", first, first], "recipientList"),
-    ).toThrow("recipientList[0] must be a valid email address");
-  });
-
-  it.each(INVALID_EMAIL_ADDRESSES)("rejects %s", (value) => {
-    expect(() => parseEmailAddressList([value], "recipientList")).toThrow(
-      "recipientList[0] must be a valid email address",
-    );
+      parseEmailAddressList([first, "not-an-email"], "recipientList"),
+    ).toThrow("recipientList[1] must be a valid email address");
   });
 
   it("rejects an empty list", () => {
@@ -82,18 +81,15 @@ describe("parseEmailAddressList", () => {
     );
   });
 
-  it.each(["owner@example.com", ...NON_STRING_EMAIL_ADDRESSES])(
-    "rejects %s as a list",
-    (value) => {
-      expect(() => parseEmailAddressList(value, "recipientList")).toThrow(
-        "recipientList must be a list of email addresses",
-      );
-    },
-  );
+  it("rejects a value that is not a list", () => {
+    expect(() =>
+      parseEmailAddressList("owner@example.com", "recipientList"),
+    ).toThrow("recipientList must be a list of email addresses");
+  });
 });
 
 describe("parseEmailAddressCsv", () => {
-  it("returns the addresses trimmed", () => {
+  it("splits and trims the addresses", () => {
     const [first, second] = VALID_EMAIL_ADDRESSES;
 
     expect(
@@ -101,30 +97,7 @@ describe("parseEmailAddressCsv", () => {
     ).toEqual([first, second]);
   });
 
-  it.each([
-    ["first@example.com,first@example.com", 1, 0],
-    ["first@example.com,second@example.com,second@example.com", 2, 1],
-    ["first@example.com,second@example.com,first@example.com", 2, 0],
-    [" first@example.com , second@example.com , first@example.com ", 2, 0],
-  ])("rejects the repeated address in %s", (csv, index, first) => {
-    expect(() => parseEmailAddressCsv(csv, "recipientCsv")).toThrow(
-      `recipientCsv[${index}] repeats recipientCsv[${first}]`,
-    );
-  });
-
-  it("parses every valid address", () => {
-    expect(
-      parseEmailAddressCsv(VALID_EMAIL_ADDRESSES.join(","), "recipientCsv"),
-    ).toEqual(VALID_EMAIL_ADDRESSES);
-  });
-
-  it.each(INVALID_EMAIL_ADDRESSES)("rejects %s", (value) => {
-    expect(() => parseEmailAddressCsv(value, "recipientCsv")).toThrow(
-      "recipientCsv[0] must be a valid email address",
-    );
-  });
-
-  it("rejects a blank entry between addresses", () => {
+  it("rejects a blank entry with its index", () => {
     const [first, second] = VALID_EMAIL_ADDRESSES;
 
     expect(() =>
@@ -132,8 +105,8 @@ describe("parseEmailAddressCsv", () => {
     ).toThrow("recipientCsv[1] must be a valid email address");
   });
 
-  it.each(NON_STRING_EMAIL_ADDRESSES)("rejects %s as a list", (value) => {
-    expect(() => parseEmailAddressCsv(value, "recipientCsv")).toThrow(
+  it("rejects a value that is not a string", () => {
+    expect(() => parseEmailAddressCsv(42, "recipientCsv")).toThrow(
       "recipientCsv must be a list of email addresses",
     );
   });

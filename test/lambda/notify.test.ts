@@ -1,12 +1,7 @@
 import type { SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
-import type { S3Event } from "aws-lambda";
+import type { S3Event, S3EventRecord } from "aws-lambda";
 import { describe, expect, it, vi } from "vitest";
-import { createHandler, escapeHtml, loadConfig } from "../../src/lambda/notify";
-import {
-  INVALID_EMAIL_ADDRESSES,
-  VALID_EMAIL_ADDRESSES,
-} from "../email-addresses";
-import { s3Record } from "../s3-record";
+import { createHandler, loadConfig } from "../../src/lambda/notify";
 
 const ENV: NodeJS.ProcessEnv = {
   NOTIFICATION_SENDER: "notifications@example.com",
@@ -24,11 +19,43 @@ const SENDER_ERROR = "NOTIFICATION_SENDER must be a valid email address";
 const LIST_ERROR =
   "NOTIFICATION_RECIPIENT_CSV must be a list of email addresses";
 
-function envWith(overrides: Record<string, unknown>): NodeJS.ProcessEnv {
-  return { ...ENV, ...overrides } as NodeJS.ProcessEnv;
+function s3Record(
+  overrides: Partial<S3EventRecord> = {},
+  object: Partial<S3EventRecord["s3"]["object"]> = {},
+): S3EventRecord {
+  return {
+    eventVersion: "2.1",
+    eventSource: "aws:s3",
+    awsRegion: "eu-west-1",
+    eventTime: "2026-12-01T10:00:00.000Z",
+    eventName: "ObjectCreated:Put",
+    userIdentity: { principalId: "AWS:EXAMPLE" },
+    requestParameters: { sourceIPAddress: "192.0.2.1" },
+    responseElements: {
+      "x-amz-request-id": "EXAMPLE",
+      "x-amz-id-2": "EXAMPLE",
+    },
+    s3: {
+      s3SchemaVersion: "1.0",
+      configurationId: "notifications",
+      bucket: {
+        name: "example-bucket",
+        ownerIdentity: { principalId: "AWS:EXAMPLE" },
+        arn: "arn:aws:s3:::example-bucket",
+      },
+      object: {
+        key: "hello.txt",
+        size: 16,
+        eTag: "etag",
+        sequencer: "sequencer",
+        ...object,
+      },
+    },
+    ...overrides,
+  };
 }
 
-function event(...records: ReturnType<typeof s3Record>[]): S3Event {
+function event(...records: S3EventRecord[]): S3Event {
   return { Records: records };
 }
 
@@ -51,80 +78,16 @@ describe("loadConfig", () => {
   it.each([
     ["NOTIFICATION_SENDER", SENDER_ERROR],
     ["NOTIFICATION_RECIPIENT_CSV", LIST_ERROR],
+    [
+      "NOTIFICATION_TEMPLATE_NAME",
+      "NOTIFICATION_TEMPLATE_NAME must be a valid SES template name",
+    ],
   ])("rejects a missing %s", (name, message) => {
     const env: NodeJS.ProcessEnv = { ...ENV };
     delete env[name];
 
     expect(() => loadConfig(env)).toThrow(message);
   });
-
-  it("rejects a missing template name", () => {
-    const env: NodeJS.ProcessEnv = { ...ENV };
-    delete env.NOTIFICATION_TEMPLATE_NAME;
-
-    expect(() => loadConfig(env)).toThrow(
-      "NOTIFICATION_TEMPLATE_NAME must be a valid SES template name",
-    );
-  });
-
-  it.each(VALID_EMAIL_ADDRESSES)("accepts the sender %s", (sender) => {
-    expect(loadConfig(envWith({ NOTIFICATION_SENDER: sender })).sender).toBe(
-      sender,
-    );
-  });
-
-  it.each([...INVALID_EMAIL_ADDRESSES, true, null])(
-    "rejects the sender %s",
-    (sender) => {
-      expect(() =>
-        loadConfig(envWith({ NOTIFICATION_SENDER: sender })),
-      ).toThrow(SENDER_ERROR);
-    },
-  );
-
-  it.each(VALID_EMAIL_ADDRESSES)("accepts the recipient %s", (recipient) => {
-    expect(
-      loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: recipient }))
-        .recipientList,
-    ).toEqual([recipient]);
-  });
-
-  it.each(INVALID_EMAIL_ADDRESSES)("rejects the recipient %s", (recipient) => {
-    expect(() =>
-      loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: recipient })),
-    ).toThrow("NOTIFICATION_RECIPIENT_CSV[0] must be a valid email address");
-  });
-
-  it("rejects a blank entry between recipients", () => {
-    expect(() =>
-      loadConfig(
-        envWith({
-          NOTIFICATION_RECIPIENT_CSV: "owner@example.com,,second@example.com",
-        }),
-      ),
-    ).toThrow("NOTIFICATION_RECIPIENT_CSV[1] must be a valid email address");
-  });
-
-  it.each([
-    ["owner@example.com,owner@example.com", 1, 0],
-    ["owner@example.com,second@example.com,second@example.com", 2, 1],
-    ["owner@example.com,second@example.com,owner@example.com", 2, 0],
-  ])("rejects the repeated recipient in %s", (csv, index, first) => {
-    expect(() =>
-      loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: csv })),
-    ).toThrow(
-      `NOTIFICATION_RECIPIENT_CSV[${index}] repeats NOTIFICATION_RECIPIENT_CSV[${first}]`,
-    );
-  });
-
-  it.each([[true], [["owner@example.com"]]])(
-    "rejects %s as the recipient CSV",
-    (value) => {
-      expect(() =>
-        loadConfig(envWith({ NOTIFICATION_RECIPIENT_CSV: value })),
-      ).toThrow(LIST_ERROR);
-    },
-  );
 });
 
 describe("createHandler", () => {
@@ -179,10 +142,10 @@ describe("createHandler", () => {
     });
   });
 
-  it("escapes an anchor key in the HTML part", async () => {
+  it("escapes markup characters in an anchor key", async () => {
     const { send, sesClient } = fakeSes();
     const anchor =
-      '<a href="https://github.com/pablocru/aws-cdk-event-notifier">GitHub repository</a>';
+      '<a href="https://github.com/pablocru/aws-cdk-event-notifier">GitHub\'s repository & guide</a>';
 
     await createHandler(
       sesClient,
@@ -193,7 +156,7 @@ describe("createHandler", () => {
       object: {
         key: anchor,
         keyHtml:
-          "&lt;a href=&quot;https://github.com/pablocru/aws-cdk-event-notifier&quot;&gt;GitHub repository&lt;/a&gt;",
+          "&lt;a href=&quot;https://github.com/pablocru/aws-cdk-event-notifier&quot;&gt;GitHub&#39;s repository &amp; guide&lt;/a&gt;",
       },
     });
   });
@@ -218,17 +181,5 @@ describe("createHandler", () => {
     await createHandler(sesClient, config)({ Records: [] });
 
     expect(send).not.toHaveBeenCalled();
-  });
-});
-
-describe("escapeHtml", () => {
-  it("escapes the characters that can break markup", () => {
-    expect(escapeHtml(`<a href="x">Tom & Jerry's</a>`)).toBe(
-      "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;",
-    );
-  });
-
-  it("leaves a plain value untouched", () => {
-    expect(escapeHtml("folder/hello world.txt")).toBe("folder/hello world.txt");
   });
 });

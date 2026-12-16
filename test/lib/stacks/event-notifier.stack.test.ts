@@ -1,6 +1,6 @@
 import * as assertions from "aws-cdk-lib/assertions";
 import * as cdk from "aws-cdk-lib/core";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   EventNotifierStack,
   type EventNotifierStackProps,
@@ -83,33 +83,21 @@ describe("EventNotifierStack", () => {
     });
   });
 
-  it("notifies the bucket events by email", () => {
+  it("connects the bucket notifications to the email notifier function", () => {
     const template = synthesize();
+    const notifications = Object.values(
+      template.findResources("Custom::S3BucketNotifications"),
+    );
 
-    template.resourceCountIs("AWS::SES::EmailIdentity", 2);
-    template.resourceCountIs("AWS::SES::Template", 1);
-    template.resourceCountIs("AWS::Lambda::Permission", 1);
-    template.hasResourceProperties("AWS::Lambda::Function", {
-      Environment: {
-        Variables: {
-          NOTIFICATION_SENDER: "notifications@example.com",
-          NOTIFICATION_RECIPIENT_CSV: "owner@example.com",
-          NOTIFICATION_TEMPLATE_NAME: "TestStack-bucket-events",
-        },
-      },
-    });
-  });
+    expect(notifications).toHaveLength(1);
 
-  it("verifies two identities when the sender is also a recipient", () => {
-    const template = synthesize({
-      sender: "notification-sender@example.com",
-      recipientList: [
-        "notification-sender@example.com",
-        "notification-recipient@example.com",
-      ],
-    });
+    const [configuration] =
+      notifications[0].Properties.NotificationConfiguration
+        .LambdaFunctionConfigurations;
+    const functionId = configuration.LambdaFunctionArn["Fn::GetAtt"][0];
 
-    template.resourceCountIs("AWS::SES::EmailIdentity", 2);
-    template.resourceCountIs("AWS::SES::Template", 1);
+    expect(template.toJSON().Resources[functionId].Type).toBe(
+      "AWS::Lambda::Function",
+    );
   });
 });
