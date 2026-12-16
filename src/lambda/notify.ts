@@ -50,7 +50,7 @@ const HTML_ENTITIES: Record<string, string> = {
  * Escapes the characters that can break markup. SES inserts the template data
  * without escaping it.
  */
-export function escapeHtml(value: string): string {
+function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character]);
 }
 

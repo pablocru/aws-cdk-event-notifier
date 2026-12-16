@@ -33,7 +33,7 @@ function parseEnvironment(value: unknown): Environment {
   return environment;
 }
 
-export function parseRepository(url: string): string {
+function parseRepository(url: string): string {
   const { host, pathname } = new URL(url);
   return `${host}${pathname.replace(/\.git$/, "")}`;
 }

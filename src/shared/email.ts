@@ -9,7 +9,7 @@ const DOMAIN =
  * Checks the shape and the RFC 5321 length limits, without parsing the whole
  * grammar.
  */
-export function isEmailAddress(value: unknown): value is string {
+function isEmailAddress(value: unknown): value is string {
   if (typeof value !== "string" || value.length > 254) {
     return false;
   }

@@ -3,7 +3,9 @@
 Permanent instructions for coding agents in this repository. Keep this file
 accurate: when you change tooling, scripts, tasks or conventions, update it and
 audit the repository for stale references in the same change. State the outcome
-a rule protects, not the technique that achieves it.
+a rule protects, not the technique that achieves it. Keep the why only when the
+decision is not obvious, and prefer the shorter rule whenever it preserves the
+nuance.
 
 ## Philosophy
 
@@ -67,8 +69,8 @@ English, and only the chat with the developer may be in Spanish.
   account, to a GitHub object (including a push or a pull request), or to local
   state beyond the files the task needs. A general "go ahead" approves only the
   step just described, never the rest of a plan.
-- Show the exact command before asking and wait for the answer. Do not batch
-  several writes behind one approval.
+- Show the exact command before asking and wait for the answer.
+- **Do not batch several writes behind one approval.**
 - For a command that changes the AWS account, state the account, region and
   stack before asking.
 - Any command that only inspects is allowed, whatever its name (`git status`,
@@ -118,9 +120,6 @@ Two command surfaces, split by what they touch:
   drops the redundant qualifier: `NotificationConfig.sender`, not
   `NotificationConfig.notificationSender`. The distinctive word stays, so a
   case-insensitive search still finds every use.
-- Name a test file after the source file it covers: keep the name and add
-  `.test` before the extension (`event-notifier.stack.ts` is covered by
-  `event-notifier.stack.test.ts`).
 
 ## Code
 
@@ -152,6 +151,38 @@ named after what the function does:
 
 Prefer the parser when the caller needs the value, the guard when it branches on
 the answer, and the assertion only when narrowing in place is the whole job.
+
+## Testing
+
+A test that breaks on an internal refactor with unchanged output guards the
+implementation, not the behavior.
+
+- Test each rule once, in the unit that owns it, with one row per distinct rule
+  or boundary. A caller test proves only its own wiring with one representative
+  value per outcome.
+- Test through the public surface; do not export a symbol only for a test.
+- Each test asserts the contract of the unit it covers, not the code it
+  delegates to: what it reads, what it returns, the errors it names and the
+  effects it produces.
+- A composition layer owns its own resources and the fact that it composes the
+  layers below it; it does not repeat their properties.
+- Name each test for the behavior and its outcome, not the function call. If two
+  tests at different layers fail for the same bug, keep the one at the owner and
+  remove the other.
+- Expected values are literal, never computed with the code under test.
+- Prefer fine-grained assertions to snapshots: they state the behavior that
+  changed.
+- Keep tests offline and deterministic: synth tests assert the in-memory
+  template, tests of AWS clients inject a fake, and only the documented E2E
+  touches an account.
+- A fixture used by a single test lives in that test file; extract it only when
+  a second test needs it.
+- Synthesize a stack once for each distinct input and reuse the resulting
+  template across the tests in its file; never share a synthesized template
+  across test files.
+- Do not assert validation order or call order unless the order is the contract.
+- A test file mirrors the source file it covers, including its folder:
+  `src/<path>/<name>.<ext>` is covered by `test/<path>/<name>.test.<ext>`.
 
 ## Tagging
 
@@ -189,6 +220,8 @@ value keeps the canonical slug.
 - Atomic commits: one logical change per commit, and every commit passes the
   checks in [lefthook.yml](lefthook.yml). Never bypass a hook with
   `--no-verify`.
+- **Always commit a file move, with the references the new path requires, before
+  updating that file, to preserve its history.**
 - Stage explicit paths. Never `git add .` or `git add -A`.
 
 ## GitHub
@@ -201,8 +234,8 @@ value keeps the canonical slug.
 - State in the body only what the diff, the checks and the developer state.
   Never invent a motivation, a verification or an impact; if the reason for the
   change is not explicit, ask before writing it.
-- The agent cannot observe the E2E outcome, so it asks the developer and records
-  the report rather than presenting it as its own.
+- The agent cannot observe the E2E outcome; it asks the developer and records
+  the report.
 - Write the body to a file outside the repository and pass it with
   `--body-file`. That file may be linted with rumdl ignoring MD013 and MD041:
   GitHub reflows the text, and the body starts at `## Why`, not at a top-level
