@@ -221,6 +221,8 @@ value keeps the canonical slug.
 - Atomic commits: one logical change per commit, and every commit passes the
   checks in [lefthook.yml](lefthook.yml). Never bypass a hook with
   `--no-verify`.
+- **Always commit a file move, with the references the new path requires, before
+  updating that file, to preserve its history.**
 - Stage explicit paths. Never `git add .` or `git add -A`.
 
 ## GitHub
