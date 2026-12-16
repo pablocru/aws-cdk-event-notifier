@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import {
   EventNotifierStack,
   type EventNotifierStackProps,
-} from "../src/lib/stacks/event-notifier.stack";
+} from "../../../src/lib/stacks/event-notifier.stack";
 
 const STACK_PROPS: EventNotifierStackProps = {
   sender: "notifications@example.com",

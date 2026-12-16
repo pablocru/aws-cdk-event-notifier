@@ -1,11 +1,11 @@
 import * as cdk from "aws-cdk-lib/core";
 import { describe, expect, it } from "vitest";
-import packageJson from "../package.json";
-import { loadConfig, parseRepository } from "../src/lib/config";
+import packageJson from "../../package.json";
+import { loadConfig, parseRepository } from "../../src/lib/config";
 import {
   INVALID_EMAIL_ADDRESSES,
   VALID_EMAIL_ADDRESSES,
-} from "./email-addresses";
+} from "../email-addresses";
 
 const CONTEXT: Record<string, unknown> = {
   environment: "dev",

@@ -1,12 +1,12 @@
 import type { SESClient, SendTemplatedEmailCommand } from "@aws-sdk/client-ses";
 import type { S3Event } from "aws-lambda";
 import { describe, expect, it, vi } from "vitest";
-import { createHandler, escapeHtml, loadConfig } from "../src/lambda/notify";
+import { createHandler, escapeHtml, loadConfig } from "../../src/lambda/notify";
 import {
   INVALID_EMAIL_ADDRESSES,
   VALID_EMAIL_ADDRESSES,
-} from "./email-addresses";
-import { s3Record } from "./s3-record";
+} from "../email-addresses";
+import { s3Record } from "../s3-record";
 
 const ENV: NodeJS.ProcessEnv = {
   NOTIFICATION_SENDER: "notifications@example.com",

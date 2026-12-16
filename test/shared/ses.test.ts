@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTemplateName, parseTemplateName } from "../src/shared/ses";
+import { isTemplateName, parseTemplateName } from "../../src/shared/ses";
 
 describe("isTemplateName", () => {
   it.each([

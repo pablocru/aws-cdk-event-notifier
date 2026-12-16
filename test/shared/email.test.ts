@@ -4,12 +4,12 @@ import {
   parseEmailAddress,
   parseEmailAddressCsv,
   parseEmailAddressList,
-} from "../src/shared/email";
+} from "../../src/shared/email";
 import {
   INVALID_EMAIL_ADDRESSES,
   NON_STRING_EMAIL_ADDRESSES,
   VALID_EMAIL_ADDRESSES,
-} from "./email-addresses";
+} from "../email-addresses";
 
 describe("isEmailAddress", () => {
   it.each(VALID_EMAIL_ADDRESSES)("accepts %s", (value) => {

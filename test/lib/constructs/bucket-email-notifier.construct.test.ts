@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   BucketEmailNotifier,
   type BucketEmailNotifierProps,
-} from "../src/lib/constructs/bucket-email-notifier.construct";
-import { INVALID_EMAIL_ADDRESSES } from "./email-addresses";
+} from "../../../src/lib/constructs/bucket-email-notifier.construct";
+import { INVALID_EMAIL_ADDRESSES } from "../../email-addresses";
 
 const { Match } = assertions;
 

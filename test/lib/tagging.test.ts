@@ -1,9 +1,9 @@
 import * as assertions from "aws-cdk-lib/assertions";
 import * as cdk from "aws-cdk-lib/core";
 import { describe, expect, it } from "vitest";
-import { loadConfig, type TagConfig } from "../src/lib/config";
-import { EventNotifierStack } from "../src/lib/stacks/event-notifier.stack";
-import { buildTags, tagApp } from "../src/lib/tagging";
+import { loadConfig, type TagConfig } from "../../src/lib/config";
+import { EventNotifierStack } from "../../src/lib/stacks/event-notifier.stack";
+import { buildTags, tagApp } from "../../src/lib/tagging";
 
 const CONTEXT = {
   "@aws-cdk/core:explicitStackTags": true,
