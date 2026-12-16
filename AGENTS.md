@@ -177,6 +177,9 @@ implementation, not the behavior.
   touches an account.
 - A fixture used by a single test lives in that test file; extract it only when
   a second test needs it.
+- Synthesize a stack once for each distinct input and reuse the resulting
+  template across the tests in its file; never share a synthesized template
+  across test files.
 - Do not assert validation order or call order unless the order is the contract.
 - A test file mirrors the source file it covers, including its folder:
   `src/<path>/<name>.<ext>` is covered by `test/<path>/<name>.test.<ext>`.

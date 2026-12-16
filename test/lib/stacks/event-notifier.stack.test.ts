@@ -5,28 +5,20 @@ import {
   EventNotifierStack,
   type EventNotifierStackProps,
 } from "../../../src/lib/stacks/event-notifier.stack";
+import { createTemplateCache } from "../../template-cache";
 
 const STACK_PROPS: EventNotifierStackProps = {
   sender: "notifications@example.com",
   recipientList: ["owner@example.com"],
 };
 
-const templates = new Map<string, assertions.Template>();
+const templateCache = createTemplateCache();
 
 function synthesize(props: EventNotifierStackProps = STACK_PROPS) {
-  const key = JSON.stringify(props);
-  const cached = templates.get(key);
-  if (cached) {
-    return cached;
-  }
-
-  const app = new cdk.App();
-  const template = assertions.Template.fromStack(
-    new EventNotifierStack(app, "TestStack", props),
+  return templateCache.get(
+    props,
+    () => new EventNotifierStack(new cdk.App(), "TestStack", props),
   );
-  templates.set(key, template);
-
-  return template;
 }
 
 describe("EventNotifierStack", () => {

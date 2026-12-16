@@ -6,10 +6,13 @@ import {
   BucketEmailNotifier,
   type BucketEmailNotifierProps,
 } from "../../../src/lib/constructs/bucket-email-notifier.construct";
+import { createTemplateCache } from "../../template-cache";
 
 const { Match } = assertions;
 
 const TEMPLATE_NAME = "TestStack-bucket-events";
+
+const templateCache = createTemplateCache();
 
 interface Statement {
   Action: string | string[];
@@ -22,18 +25,20 @@ function synthesize(
   props: Partial<BucketEmailNotifierProps> = {},
   stackId = "TestStack",
 ) {
-  const app = new cdk.App();
-  const stack = new cdk.Stack(app, stackId);
-  const bucket = new s3.Bucket(stack, "Bucket");
+  return templateCache.get({ props, stackId }, () => {
+    const app = new cdk.App();
+    const stack = new cdk.Stack(app, stackId);
+    const bucket = new s3.Bucket(stack, "Bucket");
 
-  new BucketEmailNotifier(stack, "Notifier", {
-    bucket,
-    sender: "notifications@example.com",
-    recipientList: ["owner@example.com"],
-    ...props,
+    new BucketEmailNotifier(stack, "Notifier", {
+      bucket,
+      sender: "notifications@example.com",
+      recipientList: ["owner@example.com"],
+      ...props,
+    });
+
+    return stack;
   });
-
-  return assertions.Template.fromStack(stack);
 }
 
 function policyStatements(template: assertions.Template): Statement[] {
