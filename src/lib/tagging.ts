@@ -1,13 +1,13 @@
 import { type App, Tags } from "aws-cdk-lib/core";
 import type { TagConfig } from "./config";
 
-export type TagMap = Readonly<{
+type TagMap = Readonly<{
   CostCenter: string;
   Environment: string;
   Repository: string;
 }>;
 
-export function buildTags(config: TagConfig): TagMap {
+function buildTags(config: TagConfig): TagMap {
   return {
     CostCenter: `cc-${config.packageName}-${config.environment}`,
     Environment: config.environment,
