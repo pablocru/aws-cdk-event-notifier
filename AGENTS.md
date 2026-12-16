@@ -3,8 +3,9 @@
 Permanent instructions for coding agents in this repository. Keep this file
 accurate: when you change tooling, scripts, tasks or conventions, update it and
 audit the repository for stale references in the same change. State the outcome
-a rule protects, not the technique that achieves it, and keep the why only when
-the decision is not obvious.
+a rule protects, not the technique that achieves it. Keep the why only when the
+decision is not obvious, and prefer the shorter rule whenever it preserves the
+nuance.
 
 ## Philosophy
 
@@ -153,35 +154,30 @@ the answer, and the assertion only when narrowing in place is the whole job.
 
 ## Testing
 
-Tests catch regressions and document behavior. A test that breaks on an internal
-refactor with unchanged output guards the implementation, not the behavior.
+A test that breaks on an internal refactor with unchanged output guards the
+implementation, not the behavior.
 
-- Test each rule once, in the unit that owns it. The owner holds the input
-  table: one row per accepted or rejected value that proves a distinct rule or
-  boundary. A caller test proves only its own wiring with one representative
-  value per outcome, such as one valid and one invalid value for a validator; it
-  does not repeat the owner's table.
-- Test through the public surface. Do not export a symbol only for a test; a
-  private helper is reached through its caller.
+- Test each rule once, in the unit that owns it, with one row per distinct rule
+  or boundary. A caller test proves only its own wiring with one representative
+  value per outcome.
+- Test through the public surface; do not export a symbol only for a test.
 - Each test asserts the contract of the unit it covers, not the code it
   delegates to: what it reads, what it returns, the errors it names and the
-  effects it produces, such as the resources a construct defines or the request
-  a client receives.
+  effects it produces.
 - A composition layer owns its own resources and the fact that it composes the
   layers below it; it does not repeat their properties.
-- Every test names the behavior and its outcome, not the function call. If two
-  tests at different layers fail for the same bug, keep the one at the owner.
+- Name each test for the behavior and its outcome, not the function call. If two
+  tests at different layers fail for the same bug, keep the one at the owner and
+  remove the other.
 - Expected values are literal, never computed with the code under test.
 - Prefer fine-grained assertions to snapshots: they state the behavior that
   changed.
 - Keep tests offline and deterministic: synth tests assert the in-memory
   template, tests of AWS clients inject a fake, and only the documented E2E
-  touches an account. The E2E does not replace the owner's test.
+  touches an account.
 - A fixture used by a single test lives in that test file; extract it only when
-  a second test needs it. Add a regression input to the owner's table, not to
-  every caller.
+  a second test needs it.
 - Do not assert validation order or call order unless the order is the contract.
-  Remove a test when its behavior is covered at its owner.
 - A test file mirrors the source file it covers, including its folder:
   `src/<path>/<name>.<ext>` is covered by `test/<path>/<name>.test.<ext>`.
 
